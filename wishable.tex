@@ -1,0 +1,826 @@
+% wishable.tex : "Wishes That Work". Build with `make` (Tectonic).
+% Screens and code are made by tools/gen.py into var/; never paste
+% them here.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=.5in,bottom=.6in]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,
+  BoldFont=*-Bold, Scale=.85]
+\usepackage{amssymb,xcolor,fancyvrb,listings,multicol,tcolorbox}
+\raggedcolumns                    % columns need not end level
+\usepackage[hidelinks]{hyperref}
+\setlength\columnsep{2em}
+\setlength\parindent{0pt}
+\setlength\parskip{.45em}
+
+% -- terminal colours (screens come from tools/shot.py) -------------------
+\definecolor{term}{HTML}{1E1E1E}
+\definecolor{fg}{HTML}{D4D4D4}
+\definecolor{dim}{HTML}{8A8A8A}
+\definecolor{red}{HTML}{F14C4C}
+\definecolor{green}{HTML}{23D18B}
+\definecolor{cyan}{HTML}{29B8DB}
+\definecolor{yellow}{HTML}{E5E510}
+\newcommand\rv[2]{{\setlength\fboxsep{0pt}\colorbox{#1}{\color{term}#2}}}
+\DefineVerbatimEnvironment{screen}{Verbatim}{commandchars=\\\{\},
+  fontsize=\fontsize{6.9}{7.9}\selectfont, formatcom=\color{fg}}
+\newtcolorbox{term}{colback=term, colframe=term, boxrule=0pt, arc=2pt,
+  left=4pt, right=4pt, top=3pt, bottom=3pt}
+
+% -- code (included from the files by name: tools/snip.py) --------------
+\definecolor{kw}{HTML}{1F4E9C}
+\definecolor{cm}{HTML}{6A7A6A}
+\definecolor{st}{HTML}{9C3D1F}
+\lstset{language=Python, basicstyle=\ttfamily\fontsize{7}{8.1}\selectfont,
+  keywordstyle=\color{kw}\bfseries, commentstyle=\color{cm},
+  stringstyle=\color{st}, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true, aboveskip=0pt, belowskip=4pt}
+
+% -- facts (var/facts.tex): line counts, and file:line of each function --
+\InputIfFileExists{var/facts.tex}{}{}
+\newcommand\fact[1]{\ifcsname fact:#1\endcsname\csname fact:#1\endcsname
+  \else??\fi}
+
+% -- layout ------------------------------------------------------------------
+\newcommand\lab[1]{{\sffamily\scriptsize\color{dim}\MakeUppercase{#1}}}
+\newcommand\chap[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1\quad #2}%
+  {\sffamily\bfseries\Huge #1\hspace{.6em}#2}\par\medskip}
+\newcommand\cmd[1]{\texttt{#1}}
+% \spread{name}{sentence}{formal name}{exercise}{chapter dir/file}{code}
+\newcommand\spread[6]{\clearpage\noindent
+  \begin{minipage}[t]{.29\linewidth}\vspace{0pt}\raggedright
+    \lab{the wish}\par{\Large\itshape ``#2''}\par\smallskip
+    \lab{its formal name}\par #3\par\smallskip
+    \lab{exercise}\par #4\par\smallskip
+    \lab{new code for this wish}\par
+    \fact{#1-model} lines of model\ifnum\fact{#1-view}>0\ and
+    \fact{#1-view} lines of panel\fi.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.69\linewidth}\vspace{0pt}
+    \input{var/#1-screen}\par\vspace{-.6em}
+    {\footnotesize\lab{run it}\enspace
+     \cmd{cd \detokenize{#5}}\hfill
+     \lab{code}\enspace\cmd{\fact{at-#6}}}
+  \end{minipage}\par\medskip
+  \begin{multicols}{2}
+    \lab{model}\par\lstinputlisting{var/#1-model.py}
+    \ifnum\fact{#1-view}>0
+      \lab{screen (this chapter's file)}\par\lstinputlisting{var/#1-view.py}\fi
+  \end{multicols}}
+\newcommand\exercise[1]{\par\medskip\lab{exercise: 5 minutes}\par #1\par}
+\newcommand\readnext[1]{\par\lab{read next}\par #1\par}
+
+\begin{document}
+
+% ==========================================================================
+\begin{center}
+  {\sffamily\bfseries\fontsize{40}{46}\selectfont Wishes That Work}\par
+  \medskip{\Large\itshape How to be an AI engineer}\par
+  \bigskip{\large Tim Menzies}\par
+  {\small draft, \today. Method and repo: \texttt{wishable}.}
+\end{center}
+\vspace{1em}
+\begin{multicols}{2}
+\tableofcontents
+\columnbreak
+\lab{how to read this}\par
+Each chapter is one 45 minute class. It grants one or more
+\emph{wishes}: things people ask of an AI, in their own words.
+Each wish gets a \emph{spread}: the wish and its formal name (top
+left), the screen that grants it (top right), and the new code it
+needed (bottom). Every screen also says how to get the same answer
+from the command line, and where its code lives (\emph{file:line}).
+
+The code is all in this repo, Python, standard library only. Two shared
+files sit in \texttt{lib/}: the learner \texttt{nb.py}
+(\fact{lines-nb.py} lines) and the screen \texttt{tui.py}
+(\fact{lines-tui.py} lines). Each chapter has its own folder with one
+file in it: \texttt{ch1/major.py}, \texttt{ch2/tables.py}, and so on.
+Go to the folder, edit the file, run it. Each chapter's file loads the
+one before and adds only its own bits.
+
+\lab{the claim under test}\par
+If code is cut into small reusable parts, each new wish costs less new
+code than the one before. Each spread prints its count of new lines,
+so you can check.
+\end{multicols}
+
+% ==========================================================================
+\chap{0}{Wishable}
+\begin{multicols}{2}
+\begin{quote}\itshape
+AI is a genie: say a wish, and it tries to make that wish come true. But
+anyone who has read the old stories knows that wishes go wrong. The genie
+gives you what you said, not what you meant.
+
+Engineers know what to watch when working with wishes. Which wish is
+which? What wishes will work? Why won't the weak ones work? What would
+we wager on the winner? And when a wish goes wrong, what went wrong, and
+what is the way to win it back?
+
+Wise wizards also rework their wands. When a wish works only weakly, we
+do not whisper it again and hope. We rewrite the workings underneath:
+split the spell into smaller ones, and reuse them. Then what once worked
+weakly, for one wish, now wins widely, for whatever wonders we will want.
+\end{quote}
+
+Each question names a part of this pamphlet:
+
+\begin{tabular}{@{}ll@{}}
+\emph{which wish is which?} & restate it; the customer confirms\\
+\emph{what will work?}      & coverage: which operators apply\\
+\emph{why won't it?}        & ``can't'', with a reason\\
+\emph{what would we wager?} & trust (chapter 5)\\
+\emph{what went wrong?}     & diagnosis (chapters 6, 8)\\
+\emph{win it back?}         & repair (chapter 8)\\
+\emph{rework the wand}      & refactor for reuse (every chapter)
+\end{tabular}
+
+\columnbreak
+\lab{the process}\par
+A wish is a sentence in customer words. Granting it means mapping that
+sentence onto a small set of operations, and checking the answer:
+
+\begin{lstlisting}
+wishable(wish, T):
+  G      = restate the wish; the customer confirms it
+  worlds = [A for A in propose(G, T)     # an LLM proposes
+              if proves(T, A, G)         # a symbolic check
+              and consistent(T, A)]      # a symbolic check
+  return best(worlds) or "can't"         # "can't" is an answer
+\end{lstlisting}
+
+Here $T$ is what we know (for us: a table of data), $G$ the goal, and
+$A$ the assumptions that reach it. That is \emph{abduction}
+\cite{menzies96}: find $A$ so that $T \cup A \vdash G$ and
+$T \cup A \nvdash \bot$. Return the assumptions with the answer, and
+log every ``can't'': that log says which operator to build next.
+
+In 1996 abduction had good checkers but no fast way to propose
+candidates. Now LLMs propose, and small symbolic tools check. This
+pamphlet builds the checkers.
+
+\lab{a UI is a tool for discovering actions}\par
+Here, actions are functions with a command line. The screens are a
+trick: their job is to make you browse the code and change it.
+\end{multicols}
+
+% ==========================================================================
+\chap{1}{One tiny learner, two tiny wishes}
+\begin{multicols}{2}
+Data, for us, is a table. Row 1 names the columns; every other row is
+one example. One column is the \emph{class}: the label we want to
+guess. Its name ends in ``\texttt{!}''. In \texttt{diabetes.csv}, each
+row is a patient, and the class says whether a test for diabetes came
+back positive. Here is the top of that file, \fact{rows-diabetes} rows
+in all:
+
+\VerbatimInput[fontsize=\scriptsize,frame=leftline,framesep=1em,
+  rulecolor=\color{gray}]{var/csv.txt}
+
+A \emph{learner} reads old rows and returns a \emph{model}: something
+that labels new rows. The smallest learner there is guesses the class
+it saw most often. It sounds too dumb to matter. It matters a lot,
+because every cleverer learner must beat it, and some do not
+\cite{holte93}.
+
+That learner grants two wishes. ``What is this?'' (guess a label) and
+``how often is that right?'' (score the guesses). The second wish has
+a trap. If we score a model on the rows it learned from, it can look
+good by remembering them. So we shuffle the rows, learn from one half,
+and score on the other half: rows it has never seen.
+
+\columnbreak
+On \texttt{diabetes.csv}, the commonest class is
+\texttt{tested\_negative}, and guessing it is right 65\% of the time.
+Write that number down. Every later chapter has to beat it.
+
+The whole learner is four functions, \fact{ch1-model} lines, in
+\texttt{ch1/major.py}. Notice the shape, because every later wish has
+it too: a function that \emph{does} the thing, a command line that
+\emph{shows} it, and a screen.
+
+\lab{the screen}\par
+\begin{Verbatim}[fontsize=\scriptsize]
+┌ side ─────┐┌ info ──────────────────┐
+│ one row,  │└────────────────────────┘
+│ as a form │ menu: 1 model │ 2 data ...
+│           │┌ main ──────────────────┐
+│           ││ the view picked        │
+└───────────┘└────────────────────────┘
+ keys:    ↑↓ cell  ←→ value  t test ...
+ tagline: $ python3 major.py -row 0 -guess
+\end{Verbatim}
+Norman \cite{norman13} says users of any tool face two gulfs. The
+\emph{gulf of execution}: which action gets me what I want? The
+\emph{gulf of evaluation}: did that action do what I wanted? Each pane
+narrows one. \emph{Keys} lists every key you can press (it is made from
+the same table that runs the keys, so it cannot lie): that is the first
+gulf. \emph{Info} shows the verdict, \emph{side} shows the row it was
+given, and \emph{main} shows the view picked in the \emph{menu}: that
+is the second. The \emph{tagline} gives the command that answers the
+same question without the screen, and the \texttt{file:line} of the
+code that does it. When you type a value, the prompt borrows the
+tagline; when you test a row, \textsf{RIGHT} or \textsf{WRONG}
+flashes in info.
+
+All of that lives in \texttt{lib/tui.py}, the only file that draws.
+A chapter file supplies just its bits: how to load the model, how to
+guess, and its views and keys. Later chapters call
+\cmd{tui.extend(earlier.app, ...)} to keep everything before and add
+their own. Press \textsf{T} to test every row: chapter 1 gets 65\%.
+
+\exercise{Run it: \cmd{cd ch1; python3 major.py}. Press \textsf{T}.
+Then try \cmd{python3 major.py -file ../data/car.csv}. Which data set
+is easier for this dumb learner? What does that say about the data?}
+\readnext{\cite{holte93}: very simple rules do well on most data sets,
+so always report a simple baseline.}
+\end{multicols}
+
+\spread{ch1}{What is this? And how often is that right?}{the majority
+baseline; accuracy on held-out rows}{try three data sets; which is
+easiest?}{ch1; python3 major.py}{ch1-commonest}
+
+% ==========================================================================
+\chap{2}{Tables}
+\begin{multicols}{2}
+Before a learner can count, it needs columns that know how to count.
+Two kinds are enough. A \emph{Sym} (symbol) column is a dictionary of
+counts: \texttt{\{"red": 3, "blue": 5\}}. A \emph{Num} (number)
+column keeps three numbers: how many, the mean, and a running sum of
+squares, updated one value at a time so we never store the list
+\cite{welford62}. One function, \cmd{add}, updates either kind, and
+also a whole table.
+
+The column names say what each column is for. A name that starts with
+an upper-case letter is a number. A name ending in ``\texttt{!}'' is
+the class; ``\texttt{+}'' or ``\texttt{-}'' is a goal to maximize or
+minimize; ``\texttt{X}'' means skip it. A cell holding
+``\texttt{?}'' is unknown, and \cmd{add} ignores it. That one rule is
+how the whole pamphlet handles missing values.
+
+\lab{bins}\par
+Naive Bayes counts symbols, so numbers are cut into ranges first. We
+sort a column's values and cut them into 7 bins with about the same
+number of rows in each (\emph{equal frequency}). Ties merge bins: in
+\texttt{INSU}, half the rows are 0, so it gets only 4 bins. Cutting
+ignores the class, so it can happen once, before any split, without
+peeking at the test rows \cite{dougherty95}.
+
+\columnbreak
+The screen's \textsf{data} view (key \textsf{5}) shows the result for
+the column under the cursor: each range, and how many rows of each class
+fall in it. These counts are all naive Bayes will ever know.
+
+This is the biggest chapter for code (\fact{ch2-model} lines), and it
+is all reuse from here on. Every later wish works on these tables.
+
+\lab{rework the wand}\par
+Here is the first payoff. Chapter 1's learner counted the class column
+itself. A table already does that: its class column is a \emph{Sym},
+\texttt{\{label: count\}}. So \cmd{commonest2} is chapter 1's
+learner again, in \fact{at-ch2-commonest2}, and it is two lines.
+
+\exercise{Summarize a csv. Open the screen on a data set of your own,
+press \textsf{5}, and walk down the columns with \textsf{↓}. Which
+column best separates the classes? Then rerun with \cmd{-bins 3}:
+what changed, and what was lost?}
+\readnext{\cite{welford62}: mean and variance in one pass.
+\cite{dougherty95}: why simple binning works for naive Bayes.}
+\end{multicols}
+
+\spread{ch2}{What is in this data?}{summarization (counts per range,
+per class)}{find the most useful column}{ch2; python3
+tables.py}{discretize}
+
+% ==========================================================================
+\chap{3}{The learner, and a first screen}
+\begin{multicols}{2}
+A learner turns rows of old data into a way to label new rows. Ours is
+\emph{naive Bayes}. It keeps one table of counts per class. To label a
+row, it asks each class: how likely is this row, if it were one of
+yours? The most likely class wins.
+
+``How likely'' multiplies two things. The \emph{prior}: how common is
+the class. And, for each cell of the row, the \emph{likelihood}: how
+often that class has that value in that column. We add logs instead of
+multiplying, so tiny numbers do not vanish. Unseen values get a small
+share of the prior (an \emph{m-estimate}), so one zero does not veto a
+class. Numbers are first cut into 7 bins of equal size, so every
+column is a set of ranges with counts.
+
+It is ``naive'' because it treats columns as independent. That is
+false for most data, and it still works well for ranking classes
+\cite{domingos97}. Chapter 5 shows where it misleads.
+
+The new code is four functions: \cmd{like} (one cell),
+\cmd{likes} (one class), \cmd{nb} (learn: one table per class) and
+\cmd{classify} (pick the class that likes the row most). Together they
+are \fact{ch3-model} lines.
+
+\columnbreak
+\lab{what the screen gains}\par
+\texttt{ch3/bayes.py} is chapter 2's screen with two changes: the guess
+now comes from \cmd{classify}, and a new view, \textsf{bayes}, shows
+naive Bayes' own probability for each class. Everything else (the form,
+the data view, testing) is reused unchanged. The new screen code is
+\fact{ch3-view} lines.
+
+After \textsf{T}, the tally says naive Bayes gets 75\% of the test
+rows right, against 65\% for chapter 1. That is the number to beat
+next.
+
+\exercise{Classify by hand. Run \cmd{cd ch3; python3 bayes.py}. Move
+to \textsf{PLAS} and press \textsf{→} until the guess flips. Which
+range did it? Now find the line in \cmd{likes} that made it flip.}
+\readnext{\cite{domingos97}: why a ``wrong'' independence assumption
+still ranks classes well. }
+\end{multicols}
+
+\spread{ch3}{What is this?}{classification}{change one cell; watch the
+verdict move}{ch3; python3 bayes.py}{classify}
+
+% ==========================================================================
+\chap{4}{Is it any good?}
+\begin{multicols}{2}
+A score from one split is one draw from a lottery. Shuffle the rows
+differently and the score moves. So we repeat: shuffle, cut in half,
+learn from one half and test on the other, then swap; do that 5 times.
+That is \emph{5x2 cross-validation} \cite{dietterich98}: 10 scores per
+learner, cheap enough to run everywhere. A fixed \emph{seed} for the
+shuffles makes every run repeatable.
+
+On \texttt{diabetes.csv} naive Bayes scores 75\%, against 65\% for the
+majority guess of chapter 1. Is 10 points real? Compare the two lists
+of 10 scores, not their means. We call two lists \emph{the same} when
+either test says so: Cliff's delta (how often one list beats the other)
+is at most 0.195 \cite{cliff93}, or the Kolmogorov-Smirnov statistic
+says the two spreads could be one. Report a difference only when
+\emph{same} says there is one. (\texttt{same} is not yet in
+\texttt{nb.py}; building it is this chapter's second exercise.)
+
+\lab{a bigger run}\par
+One data set proves little. We ran seven learners on 137 data sets
+(scripts not yet in this repo), scoring each by \emph{AUC}: how often a
+random positive row is ranked above a random negative one.
+
+\columnbreak
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+learner & mean AUC & ranked first & median ms\\\hline
+random forest \cite{breiman01} & 83.1 & 127 & 66.3\\
+LightGBM \cite{ke17}           & 80.4 & 102 & 10.7\\
+\textbf{naive Bayes (ours)}    & \textbf{81.1} & \textbf{88} & \textbf{7.5}\\
+\textbf{scorecard, 8 columns}  & \textbf{79.9} & \textbf{79} & \textbf{6.0}\\
+enuf, nearest neighbours       & 80.7 & 77 & 90.0\\
+Gaussian naive Bayes           & 76.4 & 46 & 0.8\\
+CART decision tree             & 70.4 & 11 & 1.3
+\end{tabular}\end{center}
+``Ranked first'' counts data sets where a learner is \emph{the same}
+as the best one. Milliseconds are for one train and test, on a laptop.
+Random forest is best, but our plain-Python naive Bayes is in the top
+tier on 88 of 137 sets, and runs about 9 times faster.
+
+\exercise{Beat majority. In \texttt{lib/}, run \cmd{python3 nb.py -xval
+-file ../data/car.csv}, then two more data sets. Find one
+where naive Bayes does \emph{not} beat the majority guess, and say
+why. Then write \texttt{same(xs, ys)} in under 15 lines.}
+\readnext{\cite{dietterich98}: why 5x2.
+\cite{cliff93}: effect sizes that ignore the shape of the data.}
+\end{multicols}
+
+\spread{ch4}{Is it better than guessing?}{evaluation against a
+baseline}{find a data set where it loses}{ch4; python3
+good.py}{score}
+
+% ==========================================================================
+\chap{5}{Doubt}
+\begin{multicols}{2}
+A verdict without a doubt is a guess in a suit. This chapter grants
+three wishes about doubt.
+
+\emph{How sure are you?} The card (chapter 6) gives each class a score;
+the logistic curve turns a score into a probability, $1/(1+e^{-z})$.
+Beware: naive Bayes ranks well, but its probabilities are pushed toward
+0 and 1, because it counts correlated columns twice. Fixing that is
+\emph{calibration} \cite{platt99,zadrozny02}, and the score for it is
+the Brier score \cite{brier50}.
+
+\emph{Is this one strange?} A row is strange when the model has seen
+few rows like it. We score how well the best class likes the row, per
+known cell, and ask: what share of training rows fit worse? Below 5\%
+(setting \cmd{-strange}), the row is strange. Baselines: isolation
+forests \cite{liu08} and LOF \cite{breunig00}.
+
+\emph{Should I trust this verdict?} \cmd{trust} returns the reasons to
+doubt: the row is strange; the top two classes are within 0.1
+(\cmd{-close}); or the row matches a \emph{caveat}, a pair of ranges
+where adding points misleads (chapter 6). An empty list means no
+reason was found, not that the verdict is right.
+
+\columnbreak
+Does doubt mean anything? On one split of \texttt{diabetes.csv},
+\cmd{trust} doubted 42 of 384 test rows. The card was right on 77\%
+of the rows it trusted, and on 64\% of the rows it doubted. One data
+set, one split: a sign, not a result. The established baseline is a
+threshold on the top probability, or conformal prediction
+\cite{shafer08}.
+
+All three wishes live in \cmd{verdict}, which returns everything the
+screen shows about a row. The screen does no arithmetic: it prints
+\emph{STRANGE ROW} or \emph{TOO CLOSE TO CALL} because \cmd{verdict}
+said so. That split (the model decides, the view only draws) is checked
+by \cmd{make check}.
+
+\exercise{Find a doubtful row. In the screen, press \textsf{n} until
+the verdict line turns red. Which doubt is it? Now change
+\cmd{-strange} from 0.05 to 0.2 and count how many more rows are
+doubted.}
+\readnext{\cite{platt99}: turning scores into probabilities.
+\cite{shafer08}: doubt with a guarantee.}
+\end{multicols}
+
+\spread{ch5}{Should I trust this verdict?}{calibration, anomaly
+detection, abstention}{raise a threshold; watch doubts
+appear}{ch5; python3 doubt.py}{trust}
+
+% ==========================================================================
+\chap{6}{Explain}
+\begin{multicols}{2}
+\emph{Why that, and not the other?} People rarely ask ``why $a$?''.
+They ask ``why $a$ rather than $b$?'' \cite{miller19}. For naive Bayes
+the answer is exact: the log of the ratio of the two classes'
+likelihoods splits into one term per cell. \cmd{why} lists those terms,
+largest first. A cell with a big positive term pushed toward $a$; a
+negative one pushed toward $b$. Pass any two classes; by default, the
+winner and the runner-up.
+
+\emph{How does it decide in general?} A \emph{scorecard}
+\cite{mozina04}. Each range of each column gets points: 10 times the
+log of how much more often that range appears in the class than in the
+rest. So $+7$ means ``about twice as likely''. A row's score is a base
+plus the points of its cells. Anyone can add up a card by hand.
+
+We check the card against the paper's own example (the Titanic, 2201
+people): points for women $+17$, first class $+12$, children $+8$,
+second class $+4$, base $-7$, each within 0.02 of the published
+log odds. Cards show only the 8 strongest columns (\cmd{-top}): power is
+cover times gain squared.
+
+\columnbreak
+Is a short card misleading? Over 137 data sets, AUC was 73.6 with 2
+columns, 77.4 with 4, 79.7 with 8, 80.6 with 16, and 80.8 with all of
+them; naive Bayes itself scored 80.9. So the simplification costs
+about one point at 8 columns.
+
+Adding points assumes columns are independent. The \emph{audit}
+checks where that fails: pairs and triples of ranges where the card's
+probability and the counted share of rows differ by at least 0.15.
+Those are the \emph{caveats} of chapter 5.
+
+\emph{What should I find out next?} When cells are unknown
+(``\texttt{?}''), \cmd{ask} ranks them by how far their points could
+swing the verdict. The form marks the best one \emph{ask}.
+
+\exercise{Add one panel. In \texttt{ch6/explain.py}, add a view that shows
+the top three lines of \cmd{why} for every class, not only the
+runner-up. Count your new lines. Baselines to compare against: LIME
+\cite{ribeiro16}, SHAP \cite{lundberg17}, Anchors \cite{ribeiro18}.}
+\readnext{\cite{mozina04}: the scorecard (a nomogram).
+\cite{miller19}: explanations are contrastive.}
+\end{multicols}
+
+\spread{ch6}{Why that, and not the other?}{contrastive
+explanation}{press \textsf{n} until the reasons change}{ch6;
+python3 explain.py}{whys}
+
+\spread{ch6b}{How does it decide in general?}{global explanation (a
+scorecard); missing knowledge}{set \cmd{-bins 3}; watch the card
+shrink}{ch6; python3 explain.py}{card}
+
+% ==========================================================================
+\chap{7}{Change}
+\begin{multicols}{2}
+\emph{What would change the verdict?} For each column we may change
+(not locked), \cmd{changes} finds the range that adds the most points
+toward the class we want. \cmd{flip} applies those moves, biggest
+first, and stops as soon as the verdict flips: the fewest changes,
+under the card. This is a \emph{counterfactual} \cite{wachter17}.
+
+A counterfactual is only useful if it is possible. Two checks guard
+it. First, how many real training rows already have all the new values
+(\emph{few} means fewer than 5, setting \cmd{-few}): a change nobody
+has ever made is a guess. Second, whether the new row hits a caveat. In
+the screen, \textsf{x} locks a column (``I cannot change my age''),
+and the answer is recomputed without it.
+
+\columnbreak
+\emph{What should the group change?} \cmd{plan} runs \cmd{flip} over
+every row of one class and counts which moves are used most. It is a
+plan for a population, not a person.
+
+Say ``rows like this tend to'', not ``do this''. The card learns from
+which rows appear together, not from what causes what. Pearl's ladder
+\cite{pearl18} has three rungs: seeing, doing, imagining. This chapter
+stands on the first rung and looks up. Baselines: DiCE
+\cite{mothilal20} and actionable recourse \cite{ustun19}.
+
+\exercise{Lock a column. In the \textsf{change} view, lock the column
+the answer changes most (\textsf{x}). Does the verdict still flip? With
+how many changes? Then press \textsf{4}: does the group plan agree?}
+\readnext{\cite{wachter17}: counterfactual explanations.
+\cite{ustun19}: changes a person can actually make.}
+\end{multicols}
+
+\spread{ch7}{What would change the verdict?}{counterfactual
+explanation}{lock a column; see the answer change}{ch7;
+python3 change.py}{flip}
+
+\spread{ch7b}{What should the group change?}{planning}{compare the plan
+with one row's change}{ch7; python3 change.py}{plan}
+
+% ==========================================================================
+\chap{8}{New wishes}
+\begin{multicols}{2}
+\lab{want versus can}\par
+Abduction says what a right answer \emph{is}: assumptions $A$ that,
+with what we know $T$, reach the goal $G$, without contradiction
+\cite{menzies96}. Clusters of rows we have seen are how we \emph{get}
+one cheaply: a cluster is a world that really happened, the ranges that
+select it are $A$, and an empty cluster is a contradiction. The gap
+between the two is this chapter: things that are possible but never
+seen, things seen but forbidden by a rule not in the data, and wishes
+we misread.
+
+\lab{worked in full: repair the model}\par
+\emph{It called this wrong. Fix it.} Cases arrive one at a time; the
+model calls one; a person says ``wrong''. Naive Bayes can learn the
+case at once (add one row to the counts), but one row seldom moves the
+counts enough to fix that call. Ripple-down rules \cite{compton90} do
+better: on a wrong call, the expert adds an \emph{exception}, a rule
+``if these ranges then this class'', checked before the card. Rules sit
+in a list; the newest is checked first; the first that fires wins. If
+the wrong call came from an earlier exception, the new one copies that
+exception's ranges and adds its own, so the list is a flattened tree.
+Each rule keeps the case that made it (its \emph{cornerstone}); before a
+rule is added, the screen shows any earlier cornerstone it would
+change. Score repair as rows fixed against rows broken, against
+retraining from scratch. Exceptions are conjunctions, exactly what the
+card cannot say; the audit's caveats are ready-made candidates.
+\emph{Not yet built.}
+
+\lab{a negative result}\par
+Bagging (30 to 100 cards, each on half the rows and $\sqrt{n}$
+columns, votes summed) helped a nearest-neighbour learner a lot. For
+cards it moved AUC from 79.7 to 80.6 over 137 sets: back to naive
+Bayes, not up to random forest. Naive Bayes is already an average, with
+little variance to remove. Honest negative results count.
+
+\columnbreak
+\lab{wishes not yet granted}\par
+Unlearning a row; streaming and drift; which row to label next (active
+learning); costs on moves; fairness (does a protected column change
+the verdict?); stability across seeds; filling a missing cell;
+regression on goal columns; transfer to another data set; the fewest
+rows that give the same card; mislabelled rows.
+More come from older lists: the eleven knowledge-level tasks of
+abduction (prediction, classification, explanation, tutoring,
+qualitative reasoning, planning, monitoring, two kinds of diagnosis,
+validation, verification) \cite{menzies96}, and the nine analytics of
+Buse and Zimmermann (trends, alerts, forecasts; summaries, overlays,
+goals; models, benchmarks, simulations) \cite{buse12}. Of the eleven
+tasks, this pamphlet grants prediction, classification and
+validation, part-grants five more, and has not started tutoring or
+monitoring.
+
+\lab{the challenge}\par
+\begin{enumerate}\setlength\itemsep{0pt}\small
+\item Find a data set for some domain.
+\item Write a wish from that domain, in customer words.
+\item Say how you will know the wish worked.
+\item Name any knowledge the wish needs that the data lacks. If that is
+  elaborate, you have the wrong data.
+\item Check the current code cannot already grant it.
+\item Build it with the least new code: one panel.
+\item Write an automatic check that it is granted.
+\item Compare with an established baseline, using \emph{same}.
+\item Report new lines, functions reused, and result against the
+  baseline. Old commands must print what they printed before.
+\end{enumerate}
+\end{multicols}
+
+% ==========================================================================
+\chap{9}{Beyond tables}
+\begin{multicols}{2}
+Text, images and series are not tables, but we can make them tables.
+One adapter, three hooks: \emph{mutate}(x) changes an input,
+\emph{featurize}(x) turns it into a row, \emph{score}(row) asks the
+model. Only \emph{mutate} depends on the kind of data.
+
+\lab{hook A: words to a table}\par
+Keep the top $N$ words by tf-idf; make one present/absent column per
+word. The model does not change. Baselines: complement naive Bayes
+\cite{rennie03}; tf-idf with logistic regression. Raise \cmd{-top}
+for text; note that absent words vote too, which can swamp long texts.
+
+\lab{hook B: embeddings to a table}\par
+One numeric column per dimension. It runs, but \cmd{why},
+\cmd{ask} and \cmd{flip} lose their meaning, and correlated dimensions
+strain the independence assumption. Better: cluster the embeddings and
+use the cluster as one symbolic column, named by its commonest words.
+
+\columnbreak
+\lab{attribution: back to the raw input}\par
+To say which words mattered, remove each in turn and watch the card's
+score drop: $n+1$ model calls for $n$ words (occlusion). LIME and SHAP
+sample the same idea; integrated gradients \cite{sundararajan17} need
+the model's insides; HotFlip and TextFooler \cite{ebrahimi18,jin20}
+are \cmd{flip} for text. Watch only the card's top columns, not the
+whole space. Two cautions: mutated inputs can be unnatural, and an
+attribution explains the encoder and the card together, so report the
+card's accuracy beside every explanation.
+
+\exercise{Build hook A, then hook B, on the same text. Compare their
+accuracy. Then count how many of this pamphlet's services still give
+an answer a person can act on.}
+\readnext{\cite{rennie03}: naive Bayes for text, done right.}
+\end{multicols}
+
+% ==========================================================================
+\chap{}{Did the wishes get cheaper?}
+\begin{multicols}{2}
+The claim was: if code is cut into small reusable parts, each new wish
+costs less new code than the one before. Here are the counts, made by
+\texttt{make} from the code itself.
+
+\begin{center}\small
+\begin{tabular}{@{}rlrr@{}}
+ch & wish & model & panel\\\hline
+1 & what is this? how often right? & \fact{ch1-model} & \fact{ch1-view}\\
+2 & what is in this data? & \fact{ch2-model} & \fact{ch2-view}\\
+3 & what is this? (naive Bayes) & \fact{ch3-model} & \fact{ch3-view}\\
+4 & better than guessing? & \fact{ch4-model} & \fact{ch4-view}\\
+5 & should I trust it? & \fact{ch5-model} & \fact{ch5-view}\\
+6 & why that, not the other? & \fact{ch6-model} & \fact{ch6-view}\\
+6 & how does it decide? & \fact{ch6b-model} & \fact{ch6b-view}\\
+7 & what would flip it? & \fact{ch7-model} & \fact{ch7-view}\\
+7 & what should the group do? & \fact{ch7b-model} & \fact{ch7b-view}
+\end{tabular}\end{center}
+
+\columnbreak
+In this draft they do not fall steadily. The tables (chapter 2) and
+the scorecard (chapter 6) are big because they are foundations; after
+each, the next wishes are small: \cmd{why} and \cmd{plan} are short
+because they reuse the card. So the honest summary is a saw-tooth:
+foundations cost, then reuse pays, until the next foundation.
+
+The fair test is the one in the recipe: fresh wishes, built with no
+memory of earlier ones, by people and by LLMs, with and without this
+library, counting new lines and errors. Falling bars support the claim;
+flat bars refute it. That experiment is not yet run.
+\end{multicols}
+
+% ==========================================================================
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{multicols}{2}
+\begin{thebibliography}{99}\small
+% Each entry is marked XXX until someone checks it against the source,
+% and each still needs a url.
+
+\bibitem{breiman01} % XXX to be checked
+L.~Breiman. Random forests. \emph{Machine Learning} 45(1):5--32, 2001.
+
+\bibitem{breunig00} % XXX to be checked
+M.~Breunig, H.-P.~Kriegel, R.~Ng and J.~Sander. LOF: identifying
+density-based local outliers. \emph{SIGMOD}, 2000.
+
+\bibitem{brier50} % XXX to be checked
+G.~Brier. Verification of forecasts expressed in terms of probability.
+\emph{Monthly Weather Review} 78(1):1--3, 1950.
+
+\bibitem{buse12} % XXX to be checked
+R.~Buse and T.~Zimmermann. Information needs for software development
+analytics. \emph{ICSE}, 2012.
+
+\bibitem{cliff93} % XXX to be checked
+N.~Cliff. Dominance statistics: ordinal analyses to answer ordinal
+questions. \emph{Psychological Bulletin} 114(3):494--509, 1993.
+
+\bibitem{compton90} % XXX to be checked
+P.~Compton and R.~Jansen. A philosophical basis for knowledge
+acquisition. \emph{Knowledge Acquisition} 2(3):241--258, 1990.
+
+\bibitem{dietterich98} % XXX to be checked
+T.~Dietterich. Approximate statistical tests for comparing supervised
+classification learning algorithms. \emph{Neural Computation}
+10(7):1895--1923, 1998.
+
+\bibitem{domingos97} % XXX to be checked
+P.~Domingos and M.~Pazzani. On the optimality of the simple Bayesian
+classifier under zero-one loss. \emph{Machine Learning} 29:103--130,
+1997.
+
+\bibitem{dougherty95} % XXX to be checked
+J.~Dougherty, R.~Kohavi and M.~Sahami. Supervised and unsupervised
+discretization of continuous features. \emph{ICML}, 1995.
+
+\bibitem{ebrahimi18} % XXX to be checked
+J.~Ebrahimi, A.~Rao, D.~Lowd and D.~Dou. HotFlip: white-box adversarial
+examples for text classification. \emph{ACL}, 2018.
+
+\bibitem{holte93} % XXX to be checked
+R.~Holte. Very simple classification rules perform well on most
+commonly used datasets. \emph{Machine Learning} 11:63--90, 1993.
+
+\bibitem{jin20} % XXX to be checked
+D.~Jin, Z.~Jin, J.~Zhou and P.~Szolovits. Is BERT really robust? A
+strong baseline for natural language attack on text classification and
+entailment. \emph{AAAI}, 2020.
+
+\bibitem{ke17} % XXX to be checked
+G.~Ke et al. LightGBM: a highly efficient gradient boosting decision
+tree. \emph{NeurIPS}, 2017.
+
+\bibitem{liu08} % XXX to be checked
+F.~Liu, K.~Ting and Z.-H.~Zhou. Isolation forest. \emph{ICDM}, 2008.
+
+\bibitem{lundberg17} % XXX to be checked
+S.~Lundberg and S.-I.~Lee. A unified approach to interpreting model
+predictions. \emph{NeurIPS}, 2017.
+
+\bibitem{menzies96} % XXX to be checked
+T.~Menzies. Applications of abduction: knowledge-level modelling.
+\emph{International Journal of Human-Computer Studies} 45(3):305--335,
+1996.
+
+\bibitem{miller19} % XXX to be checked
+T.~Miller. Explanation in artificial intelligence: insights from the
+social sciences. \emph{Artificial Intelligence} 267:1--38, 2019.
+
+\bibitem{mothilal20} % XXX to be checked
+R.~Mothilal, A.~Sharma and C.~Tan. Explaining machine learning
+classifiers through diverse counterfactual explanations. \emph{FAT*},
+2020.
+
+\bibitem{mozina04} % XXX to be checked
+M.~Mo\v{z}ina, J.~Dem\v{s}ar, M.~Kattan and B.~Zupan. Nomograms for
+visualization of naive Bayesian classifier. \emph{PKDD}, LNCS
+3202:337--348, 2004.
+
+\bibitem{norman13} % XXX to be checked
+D.~Norman. \emph{The Design of Everyday Things}, revised edition.
+Basic Books, 2013.
+
+\bibitem{pearl18} % XXX to be checked
+J.~Pearl and D.~Mackenzie. \emph{The Book of Why}. Basic Books, 2018.
+
+\bibitem{platt99} % XXX to be checked
+J.~Platt. Probabilistic outputs for support vector machines and
+comparisons to regularized likelihood methods. In \emph{Advances in
+Large Margin Classifiers}, MIT Press, 1999.
+
+\bibitem{rennie03} % XXX to be checked
+J.~Rennie, L.~Shih, J.~Teevan and D.~Karger. Tackling the poor
+assumptions of naive Bayes text classifiers. \emph{ICML}, 2003.
+
+\bibitem{ribeiro16} % XXX to be checked
+M.~Ribeiro, S.~Singh and C.~Guestrin. ``Why should I trust you?''
+Explaining the predictions of any classifier. \emph{KDD}, 2016.
+
+\bibitem{ribeiro18} % XXX to be checked
+M.~Ribeiro, S.~Singh and C.~Guestrin. Anchors: high-precision
+model-agnostic explanations. \emph{AAAI}, 2018.
+
+\bibitem{shafer08} % XXX to be checked
+G.~Shafer and V.~Vovk. A tutorial on conformal prediction.
+\emph{Journal of Machine Learning Research} 9:371--421, 2008.
+
+\bibitem{sundararajan17} % XXX to be checked
+M.~Sundararajan, A.~Taly and Q.~Yan. Axiomatic attribution for deep
+networks. \emph{ICML}, 2017.
+
+\bibitem{ustun19} % XXX to be checked
+B.~Ustun, A.~Spangher and Y.~Liu. Actionable recourse in linear
+classification. \emph{FAT*}, 2019.
+
+\bibitem{wachter17} % XXX to be checked
+S.~Wachter, B.~Mittelstadt and C.~Russell. Counterfactual explanations
+without opening the black box. \emph{Harvard Journal of Law and
+Technology} 31(2), 2017.
+
+\bibitem{welford62} % XXX to be checked
+B.~Welford. Note on a method for calculating corrected sums of squares
+and products. \emph{Technometrics} 4(3):419--420, 1962.
+
+\bibitem{zadrozny02} % XXX to be checked
+B.~Zadrozny and C.~Elkan. Transforming classifier scores into accurate
+multiclass probability estimates. \emph{KDD}, 2002.
+
+\end{thebibliography}
+\end{multicols}
+\end{document}

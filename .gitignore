@@ -8,7 +8,7 @@ __pycache__/
 
 # Distribution / packaging
 .Python
-build/
+var/
 develop-eggs/
 dist/
 downloads/
@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# wishable: made by make (docs/wishable.pdf is kept on purpose)
+var/
+
+# TeX leftovers, if someone builds without make
+*.aux
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# wishable keeps its shared code in lib/ (the Python template ignores it)
+!lib/
