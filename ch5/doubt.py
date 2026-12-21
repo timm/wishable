@@ -21,10 +21,10 @@ def verdict(ui, d, w=30):
   return [(f"{str(k)[:20]:20} {'█' * (n := round(w * p))}{'░' * (w - n)}"
            f" {p:.2f}" + (" < want" if k == d.want else ""),
            tui.GREEN if k == d.best else 0) for p, k in d.ps[:6]] + [
-          (f"really {real}.  fits better than {100 * d.odd:.0f}% of rows" +
-           "  STRANGE ROW" * ("strange" in why) +
-           "  TOO CLOSE TO CALL" * ("close" in why) +
-           "  CAVEAT" * ("caveat" in why), tui.RED * bool(why))]
+          (f"really {real}; fits better than {100 * d.odd:.0f}% of rows",
+           0)] + [("doubts:" + " STRANGE ROW" * ("strange" in why) +
+                   " TOO CLOSE TO CALL" * ("close" in why) +
+                   " CAVEAT" * ("caveat" in why), tui.RED)] * bool(why)
 
 def caveat(m, c, ink):
   return [(f"  {c.kl}: card says {c.says:.2f}, rows say {c.data:.2f}"

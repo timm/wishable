@@ -20,7 +20,7 @@ S = dict(
        "c:counts c:app".split()),
   ch2=("ch2/tables.py", "2",
        "Num Sym Col welford add Tbl borders bin discretize "
-       "c:commonest2 c:model".split(), "c:data c:app".split()),
+       "c:commonest2".split(), "c:data c:app".split()),
   ch3=("ch3/bayes.py", "3T", "like likes nb classify chances".split(),
        "c:bars c:bayes c:app".split()),
   ch4=("ch4/good.py", "4", "trainTest xval score".split(),
@@ -29,17 +29,28 @@ S = dict(
        "probs called fit odd trust verdict".split(),
        "c:verdict c:caveat c:trust c:app".split()),
   ch6=("ch6/explain.py", "6", "why whys".split(),
-       "c:hue c:note c:foot c:why".split()),
+       "c:hue c:note c:foot c:why c:app".split()),
   ch6b=("ch6/explain.py", "7", "points card power tops ask".split(),
         "c:card c:app".split()),
   ch7=("ch7/change.py", "8", "changes flip".split(),
-       "c:note c:change c:want c:lock c:apply".split()),
-  ch7b=("ch7/change.py", "9", ["plan"], "c:plan c:app".split()))
+       "c:note c:change c:want c:lock c:apply c:app".split()),
+  ch7b=("ch7/change.py", "9", ["plan"], "c:plan c:app".split()),
+  ch8=("ch8/near.py", "9V", "place c:gap c:dist c:near c:vote".split(),
+       "c:nearby c:app".split()),
+  ch8b=("ch8/near.py", "9VV", ["c:kinds"], "c:groups c:app".split()),
+  ch9=("ch9/ezql.py", "9VVV",
+       "c:q c:versus c:same c:group c:label c:mode c:klass".split(),
+       ["c:app"]),
+  ch9b=("ch9/ezql.py", "9VVV",
+        "c:predict c:describe c:explain c:change c:check c:odd c:ask"
+        .split(), "c:answers c:ezql c:app".split()))
 
-def tui(file, keys):
+TALL = dict(ch9=26, ch9b=26)        # screens that need more than 20 rows
+
+def tui(file, keys, h=20):
   return subprocess.run([sys.executable, "-B", f"{HERE}/shot.py", file,
-                         keys], cwd=ROOT, text=True, capture_output=True,
-                        check=True).stdout
+                         keys, "110", str(h)], cwd=ROOT, text=True,
+                        capture_output=True, check=True).stdout
 
 def fact(k, v):
   return f"\\expandafter\\def\\csname fact:{k}\\endcsname{{{v}}}"
@@ -52,7 +63,9 @@ def parts(names, chapter):
 if __name__ == "__main__":
   os.makedirs(OUT, exist_ok=True); facts = []
   for k, (chapter, keys, model, view) in S.items():
-    open(f"{OUT}/{k}-screen.tex", "w").write(tui(chapter, keys))
+    assert "c:app" in view, f"{k}: every spread must show its app"
+    open(f"{OUT}/{k}-screen.tex", "w").write(
+      tui(chapter, keys, TALL.get(k, 20)))
     for part, names in (("model", parts(model, chapter)),
                         ("view", parts(view, chapter))):
       chunks = [snip.code(f, [n])[0] for f, n in names]

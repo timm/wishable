@@ -14,11 +14,11 @@ def score(ui, d):
   "Test rows: right v the majority guess; then which labels get mixed."
   m = ui.m; s = nb.score(m, lambda r: ui.app.guess(m, r)); ks = m.klasses
   return [(f"on {len(m.test)} test rows:", tui.CYAN),
-          (f"  this model     {s.acc:6.0%}", tui.GREEN),
-          (f"  always {str(s.most)[:9]:9}{s.base:6.0%}", 0), ("", 0),
+          (f"  {'this model':27}{s.acc:6.0%}", tui.GREEN),
+          (f"  always {str(s.most)[:20]:20}{s.base:6.0%}", 0), ("", 0),
           ("really (down) v guessed (across):", tui.CYAN),
-          (f"{'':16}" + "".join(f"{str(k)[:9]:>10}" for k in ks), 0)] + [
-          (f"{str(r)[:15]:16}" + "".join(f"{s.table[r, g]:10}"
+          (f"{'':18}" + "".join(f"{str(k)[:16]:>17}" for k in ks), 0)] + [
+          (f"{str(r)[:17]:18}" + "".join(f"{s.table[r, g]:17}"
                                          for g in ks), 0) for r in ks]
 
 app = tui.extend(bayes.app, name="is it good?",

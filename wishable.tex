@@ -11,11 +11,16 @@
 \setmonofont{DejaVuSansMono}[Extension=.ttf,
   BoldFont=*-Bold, Scale=.85]
 \usepackage{amssymb,xcolor,fancyvrb,listings,multicol,tcolorbox}
+\usepackage{graphicx}
 \raggedcolumns                    % columns need not end level
 \usepackage[hidelinks]{hyperref}
 \setlength\columnsep{2em}
 \setlength\parindent{0pt}
 \setlength\parskip{.45em}
+\lineskiplimit=-\maxdimen        % even leading: lines never spread.
+% Tall things (tables) then need their own room: see \tallpar below.
+\AtBeginEnvironment{tabular}{\lineskiplimit=0pt}
+\newcommand\tallpar{\lineskiplimit=0pt}  % use inside a table's group
 
 % -- terminal colours (screens come from tools/shot.py) -------------------
 \definecolor{term}{HTML}{1E1E1E}
@@ -27,7 +32,11 @@
 \definecolor{yellow}{HTML}{E5E510}
 \newcommand\rv[2]{{\setlength\fboxsep{0pt}\colorbox{#1}{\color{term}#2}}}
 \DefineVerbatimEnvironment{screen}{Verbatim}{commandchars=\\\{\},
-  fontsize=\fontsize{6.9}{7.9}\selectfont, formatcom=\color{fg}}
+  fontsize=\screenfont, formatcom=\color{fg}}
+\newcommand\screenfont{\fontsize{7.6}{8.7}\selectfont}
+\newlength\screenw              % a screen is 110 characters wide; the
+\AtBeginDocument{\settowidth\screenw{\ttfamily\screenfont   % box fits
+  \rule{0pt}{0pt}MMMMMMMMMM}\setlength\screenw{\dimexpr 11\screenw+9pt}}
 \newtcolorbox{term}{colback=term, colframe=term, boxrule=0pt, arc=2pt,
   left=4pt, right=4pt, top=3pt, bottom=3pt}
 
@@ -35,7 +44,7 @@
 \definecolor{kw}{HTML}{1F4E9C}
 \definecolor{cm}{HTML}{6A7A6A}
 \definecolor{st}{HTML}{9C3D1F}
-\lstset{language=Python, basicstyle=\ttfamily\fontsize{7}{8.1}\selectfont,
+\lstset{language=Python, basicstyle=\ttfamily\fontsize{6.8}{7.7}\selectfont,
   keywordstyle=\color{kw}\bfseries, commentstyle=\color{cm},
   stringstyle=\color{st}, columns=fullflexible, keepspaces=true,
   showstringspaces=false, upquote=true, aboveskip=0pt, belowskip=4pt}
@@ -46,22 +55,50 @@
   \else??\fi}
 
 % -- layout ------------------------------------------------------------------
-\newcommand\lab[1]{{\sffamily\scriptsize\color{dim}\MakeUppercase{#1}}}
-\newcommand\chap[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1\quad #2}%
-  {\sffamily\bfseries\Huge #1\hspace{.6em}#2}\par\medskip}
-\newcommand\cmd[1]{\texttt{#1}}
-% \spread{name}{sentence}{formal name}{exercise}{chapter dir/file}{code}
-\newcommand\spread[6]{\clearpage\noindent
-  \begin{minipage}[t]{.29\linewidth}\vspace{0pt}\raggedright
+\definecolor{accent}{HTML}{B3261E}       % the genie's red
+\newcommand\lab[1]{{\sffamily\scriptsize\color{accent}\MakeUppercase{#1}}}
+% \chap[the wish]{number}{title}: big red number, a rule, the wish.
+\newcommand\chap[3][]{\clearpage\phantomsection
+  \addcontentsline{toc}{section}{\makebox[1.8em][l]{#2}#3}%
+  {\tallpar\sffamily\bfseries
+   \if\relax\detokenize{#2}\relax\else
+     {\fontsize{44}{44}\selectfont\color{accent}#2\hspace{.22em}}\fi
+   {\Huge #3\rule[-.3em]{0pt}{0pt}}\par}  % same depth, any title
+  \vspace{.1em}{\color{accent}\hrule height 1.2pt}\par
+  \if\relax\detokenize{#1}\relax\else
+    \vspace{.1em}{\Large\itshape\color{dim!60!black}``#1''}\par\fi
+  \medskip}
+% \vb{verb}: a verb as a pill. Each verb keeps one colour all book long.
+\definecolor{vbselect}{HTML}{1F6FB2}
+\definecolor{vbproject}{HTML}{0E8A7D}
+\definecolor{vbsort}{HTML}{7A4FB5}
+\definecolor{vbfold}{HTML}{C9721A}
+\definecolor{vbgroup}{HTML}{3F8F2E}
+\definecolor{vbdiff}{HTML}{B3261E}
+\definecolor{vblabel}{HTML}{8A7A12}
+\newcommand\vb[1]{\tcbox[on line, arc=3.5pt, boxrule=0pt, boxsep=0pt,
+  left=3.5pt, right=3.5pt, top=1.6pt, bottom=1.6pt, colback=vb#1!16,
+  colframe=vb#1!16]{\sffamily\bfseries\scriptsize
+  \color{vb#1!80!black}\strut#1}}
+% inline code: mono on pale yellow, in a box of fixed height (so tall
+% glyphs cannot stretch the box, or push lines apart).
+\definecolor{codebg}{HTML}{FFF3B8}
+\newcommand\cmd[1]{{\setlength\fboxsep{1.2pt}\colorbox{codebg}{%
+  \raisebox{0pt}[1.45ex][.4ex]{\texttt{#1}}}}}
+% \spread{name}{sentence}{formal name}{exercise}{dir; file}{code}{verbs}
+\newcommand\spread[7]{\clearpage\noindent
+  \begin{minipage}[t]{\dimexpr\linewidth-\screenw-1.5em}\vspace{0pt}%
+    \raggedright
     \lab{the wish}\par{\Large\itshape ``#2''}\par\smallskip
     \lab{its formal name}\par #3\par\smallskip
+    \lab{verbs}\par #7\par\smallskip
     \lab{exercise}\par #4\par\smallskip
     \lab{new code for this wish}\par
     \fact{#1-model} lines of model\ifnum\fact{#1-view}>0\ and
     \fact{#1-view} lines of panel\fi.
   \end{minipage}\hfill
-  \begin{minipage}[t]{.69\linewidth}\vspace{0pt}
-    \input{var/#1-screen}\par\vspace{-.6em}
+  \begin{minipage}[t]{\screenw}\vspace{0pt}
+    \input{var/#1-screen}\par\vspace{.2em}
     {\footnotesize\lab{run it}\enspace
      \cmd{cd \detokenize{#5}}\hfill
      \lab{code}\enspace\cmd{\fact{at-#6}}}
@@ -69,24 +106,34 @@
   \begin{multicols}{2}
     \lab{model}\par\lstinputlisting{var/#1-model.py}
     \ifnum\fact{#1-view}>0
-      \lab{screen (this chapter's file)}\par\lstinputlisting{var/#1-view.py}\fi
+      \par\vskip 0pt plus 5\baselineskip\penalty-200   % keep the label
+      \vskip 0pt plus -5\baselineskip                   % with its code
+      \lab{screen (this chapter's file)}\par\nopagebreak\lstinputlisting{var/#1-view.py}\fi
   \end{multicols}}
-\newcommand\exercise[1]{\par\medskip\lab{exercise: 5 minutes}\par #1\par}
+\newcommand\sub[1]{\par\medskip{\sffamily\bfseries\large #1}\par}
+\newcommand\exercise[1]{\par\medskip\lab{exercise: 5 minutes}\par
+  {\raggedright #1\par}}
 \newcommand\readnext[1]{\par\lab{read next}\par #1\par}
 
 \begin{document}
 
 % ==========================================================================
-\begin{center}
-  {\sffamily\bfseries\fontsize{40}{46}\selectfont Wishes That Work}\par
+\vspace*{1.5em}
+{\tallpar                       % a tall line: give it its own room
+\noindent\begin{minipage}[c]{.275\linewidth}\raggedright
+  {\sffamily\bfseries\fontsize{40}{46}\selectfont Wishes\\That Work\par}
   \medskip{\Large\itshape How to be an AI engineer}\par
   \bigskip{\large Tim Menzies}\par
-  {\small draft, \today. Method and repo: \texttt{wishable}.}
-\end{center}
-\vspace{1em}
+  {\small\cmd{timm@ieee.org}}\par\smallskip
+  {\small draft, \today. Method and repo: \cmd{wishable}.}
+\end{minipage}\hfill
+\begin{minipage}[c]{.715\linewidth}\centering
+  \makebox[\linewidth][l]{%            % .3in into the right margin
+    \includegraphics[width=\dimexpr\linewidth+.3in]{docs/genie.png}}\par
+  {\small\itshape The genie proposes. The engineer tests.}
+\end{minipage}\par}
+\vspace{4.5em}
 \begin{multicols}{2}
-\tableofcontents
-\columnbreak
 \lab{how to read this}\par
 Each chapter is one 45 minute class. It grants one or more
 \emph{wishes}: things people ask of an AI, in their own words.
@@ -96,10 +143,10 @@ needed (bottom). Every screen also says how to get the same answer
 from the command line, and where its code lives (\emph{file:line}).
 
 The code is all in this repo, Python, standard library only. Two shared
-files sit in \texttt{lib/}: the learner \texttt{nb.py}
-(\fact{lines-nb.py} lines) and the screen \texttt{tui.py}
+files sit in \cmd{lib/}: the learner \cmd{nb.py}
+(\fact{lines-nb.py} lines) and the screen \cmd{tui.py}
 (\fact{lines-tui.py} lines). Each chapter has its own folder with one
-file in it: \texttt{ch1/major.py}, \texttt{ch2/tables.py}, and so on.
+file in it: \cmd{ch1/major.py}, \cmd{ch2/tables.py}, and so on.
 Go to the folder, edit the file, run it. Each chapter's file loads the
 one before and adds only its own bits.
 
@@ -107,6 +154,10 @@ one before and adds only its own bits.
 If code is cut into small reusable parts, each new wish costs less new
 code than the one before. Each spread prints its count of new lines,
 so you can check.
+\columnbreak
+\makeatletter\patchcmd{\l@section}{\addvspace{1.0em \@plus\p@}}%
+  {\addvspace{0pt}}{}{}\makeatother        % contents: tighter lines
+{\setlength\parskip{0pt}\tableofcontents}
 \end{multicols}
 
 % ==========================================================================
@@ -130,15 +181,14 @@ weakly, for one wish, now wins widely, for whatever wonders we will want.
 
 Each question names a part of this pamphlet:
 
-\begin{tabular}{@{}ll@{}}
-\emph{which wish is which?} & restate it; the customer confirms\\
-\emph{what will work?}      & coverage: which operators apply\\
-\emph{why won't it?}        & ``can't'', with a reason\\
-\emph{what would we wager?} & trust (chapter 5)\\
-\emph{what went wrong?}     & diagnosis (chapters 6, 8)\\
-\emph{win it back?}         & repair (chapter 8)\\
-\emph{rework the wand}      & refactor for reuse (every chapter)
-\end{tabular}
+{\raggedright
+\makebox[11em][l]{\emph{which wish is which?}}restate it; the customer confirms\\
+\makebox[11em][l]{\emph{what will work?}}coverage: which operators apply\\
+\makebox[11em][l]{\emph{why won't it?}}``can't'', with a reason\\
+\makebox[11em][l]{\emph{what would we wager?}}trust (chapter 5)\\
+\makebox[11em][l]{\emph{what went wrong?}}diagnosis (chapters 6, 10)\\
+\makebox[11em][l]{\emph{win it back?}}repair (chapter 10)\\
+\makebox[11em][l]{\emph{rework the wand}}refactor for reuse (every chapter)\par}
 
 \columnbreak
 \lab{the process}\par
@@ -167,14 +217,35 @@ pamphlet builds the checkers.
 \lab{a UI is a tool for discovering actions}\par
 Here, actions are functions with a command line. The screens are a
 trick: their job is to make you browse the code and change it.
+
+\sub{Install}
+\lab{this repo}\par
+You need Python 3.9 or later, and git. Nothing else: no packages, on
+Mac or Linux.
+\begin{Verbatim}[fontsize=\small]
+git clone https://github.com/timm/wishable
+cd wishable/ch1
+python3 major.py          # q quits
+\end{Verbatim}
+\lab{Windows}\par
+The screens need one package first:
+\cmd{pip install windows-curses}.
+
+\lab{more data}\par
+For more data (over 100 csv files, same format), get \cmd{moot} and
+point any chapter at one of its files:
+\begin{Verbatim}[fontsize=\small]
+git clone https://github.com/timm/moot
+python3 major.py -file ../../moot/classify/soybean.csv
+\end{Verbatim}
 \end{multicols}
 
 % ==========================================================================
-\chap{1}{One tiny learner, two tiny wishes}
+\chap[What is this? And how often is that right?]{1}{One tiny learner, two tiny wishes}
 \begin{multicols}{2}
 Data, for us, is a table. Row 1 names the columns; every other row is
 one example. One column is the \emph{class}: the label we want to
-guess. Its name ends in ``\texttt{!}''. In \texttt{diabetes.csv}, each
+guess. Its name ends in ``\cmd{!}''. In \cmd{diabetes.csv}, each
 row is a patient, and the class says whether a test for diabetes came
 back positive. Here is the top of that file, \fact{rows-diabetes} rows
 in all:
@@ -184,9 +255,8 @@ in all:
 
 A \emph{learner} reads old rows and returns a \emph{model}: something
 that labels new rows. The smallest learner there is guesses the class
-it saw most often. It sounds too dumb to matter. It matters a lot,
-because every cleverer learner must beat it, and some do not
-\cite{holte93}.
+it saw most often. It matters: every cleverer learner must beat it,
+and some do not \cite{holte93}.
 
 That learner grants two wishes. ``What is this?'' (guess a label) and
 ``how often is that right?'' (score the guesses). The second wish has
@@ -194,15 +264,19 @@ a trap. If we score a model on the rows it learned from, it can look
 good by remembering them. So we shuffle the rows, learn from one half,
 and score on the other half: rows it has never seen.
 
-\columnbreak
-On \texttt{diabetes.csv}, the commonest class is
-\texttt{tested\_negative}, and guessing it is right 65\% of the time.
+On \cmd{diabetes.csv}, the commonest class is
+\cmd{tested\_negative}, and guessing it is right 65\% of the time.
 Write that number down. Every later chapter has to beat it.
 
+\columnbreak
 The whole learner is four functions, \fact{ch1-model} lines, in
-\texttt{ch1/major.py}. Notice the shape, because every later wish has
+\cmd{ch1/major.py}. Notice the shape, because every later wish has
 it too: a function that \emph{does} the thing, a command line that
 \emph{shows} it, and a screen.
+
+Each spread also names the \emph{verbs} its code uses. Here there are
+two: \vb{select} a random half of the rows, and \vb{fold} them into
+counts. Watch the verbs: there are only seven.
 
 \lab{the screen}\par
 \begin{Verbatim}[fontsize=\scriptsize]
@@ -223,12 +297,12 @@ the same table that runs the keys, so it cannot lie): that is the first
 gulf. \emph{Info} shows the verdict, \emph{side} shows the row it was
 given, and \emph{main} shows the view picked in the \emph{menu}: that
 is the second. The \emph{tagline} gives the command that answers the
-same question without the screen, and the \texttt{file:line} of the
+same question without the screen, and the \cmd{file:line} of the
 code that does it. When you type a value, the prompt borrows the
 tagline; when you test a row, \textsf{RIGHT} or \textsf{WRONG}
 flashes in info.
 
-All of that lives in \texttt{lib/tui.py}, the only file that draws.
+All of that lives in \cmd{lib/tui.py}, the only file that draws.
 A chapter file supplies just its bits: how to load the model, how to
 guess, and its views and keys. Later chapters call
 \cmd{tui.extend(earlier.app, ...)} to keep everything before and add
@@ -243,31 +317,31 @@ so always report a simple baseline.}
 
 \spread{ch1}{What is this? And how often is that right?}{the majority
 baseline; accuracy on held-out rows}{try three data sets; which is
-easiest?}{ch1; python3 major.py}{ch1-commonest}
+easiest?}{ch1; python3 major.py}{ch1-commonest}{\vb{select} (a random half); \vb{fold} (count, commonest)}
 
 % ==========================================================================
-\chap{2}{Tables}
+\chap[What is in this data?]{2}{Tables}
 \begin{multicols}{2}
 Before a learner can count, it needs columns that know how to count.
 Two kinds are enough. A \emph{Sym} (symbol) column is a dictionary of
-counts: \texttt{\{"red": 3, "blue": 5\}}. A \emph{Num} (number)
+counts: \cmd{\{"red": 3, "blue": 5\}}. A \emph{Num} (number)
 column keeps three numbers: how many, the mean, and a running sum of
 squares, updated one value at a time so we never store the list
 \cite{welford62}. One function, \cmd{add}, updates either kind, and
 also a whole table.
 
 The column names say what each column is for. A name that starts with
-an upper-case letter is a number. A name ending in ``\texttt{!}'' is
-the class; ``\texttt{+}'' or ``\texttt{-}'' is a goal to maximize or
-minimize; ``\texttt{X}'' means skip it. A cell holding
-``\texttt{?}'' is unknown, and \cmd{add} ignores it. That one rule is
+an upper-case letter is a number. A name ending in ``\cmd{!}'' is
+the class; ``\cmd{+}'' or ``\cmd{-}'' is a goal to maximize or
+minimize; ``\cmd{X}'' means skip it. A cell holding
+``\cmd{?}'' is unknown, and \cmd{add} ignores it. That one rule is
 how the whole pamphlet handles missing values.
 
 \lab{bins}\par
 Naive Bayes counts symbols, so numbers are cut into ranges first. We
 sort a column's values and cut them into 7 bins with about the same
 number of rows in each (\emph{equal frequency}). Ties merge bins: in
-\texttt{INSU}, half the rows are 0, so it gets only 4 bins. Cutting
+\cmd{INSU}, half the rows are 0, so it gets only 4 bins. Cutting
 ignores the class, so it can happen once, before any split, without
 peeking at the test rows \cite{dougherty95}.
 
@@ -282,7 +356,7 @@ is all reuse from here on. Every later wish works on these tables.
 \lab{rework the wand}\par
 Here is the first payoff. Chapter 1's learner counted the class column
 itself. A table already does that: its class column is a \emph{Sym},
-\texttt{\{label: count\}}. So \cmd{commonest2} is chapter 1's
+\cmd{\{label: count\}}. So \cmd{commonest2} is chapter 1's
 learner again, in \fact{at-ch2-commonest2}, and it is two lines.
 
 \exercise{Summarize a csv. Open the screen on a data set of your own,
@@ -295,10 +369,10 @@ what changed, and what was lost?}
 
 \spread{ch2}{What is in this data?}{summarization (counts per range,
 per class)}{find the most useful column}{ch2; python3
-tables.py}{discretize}
+tables.py}{discretize}{\vb{project} (inputs v class); \vb{fold} (bins); \vb{group} (by class)}
 
 % ==========================================================================
-\chap{3}{The learner, and a first screen}
+\chap[What is this?]{3}{The learner, and a first screen}
 \begin{multicols}{2}
 A learner turns rows of old data into a way to label new rows. Ours is
 \emph{naive Bayes}. It keeps one table of counts per class. To label a
@@ -324,7 +398,7 @@ are \fact{ch3-model} lines.
 
 \columnbreak
 \lab{what the screen gains}\par
-\texttt{ch3/bayes.py} is chapter 2's screen with two changes: the guess
+\cmd{ch3/bayes.py} is chapter 2's screen with two changes: the guess
 now comes from \cmd{classify}, and a new view, \textsf{bayes}, shows
 naive Bayes' own probability for each class. Everything else (the form,
 the data view, testing) is reused unchanged. The new screen code is
@@ -342,10 +416,10 @@ still ranks classes well. }
 \end{multicols}
 
 \spread{ch3}{What is this?}{classification}{change one cell; watch the
-verdict move}{ch3; python3 bayes.py}{classify}
+verdict move}{ch3; python3 bayes.py}{classify}{no new verb: \vb{group}, then \vb{fold}, is \emph{predict}}
 
 % ==========================================================================
-\chap{4}{Is it any good?}
+\chap[Is it better than guessing?]{4}{Is it any good?}
 \begin{multicols}{2}
 A score from one split is one draw from a lottery. Shuffle the rows
 differently and the score moves. So we repeat: shuffle, cut in half,
@@ -354,14 +428,14 @@ That is \emph{5x2 cross-validation} \cite{dietterich98}: 10 scores per
 learner, cheap enough to run everywhere. A fixed \emph{seed} for the
 shuffles makes every run repeatable.
 
-On \texttt{diabetes.csv} naive Bayes scores 75\%, against 65\% for the
+On \cmd{diabetes.csv} naive Bayes scores 75\%, against 65\% for the
 majority guess of chapter 1. Is 10 points real? Compare the two lists
 of 10 scores, not their means. We call two lists \emph{the same} when
 either test says so: Cliff's delta (how often one list beats the other)
 is at most 0.195 \cite{cliff93}, or the Kolmogorov-Smirnov statistic
 says the two spreads could be one. Report a difference only when
-\emph{same} says there is one. (\texttt{same} is not yet in
-\texttt{nb.py}; building it is this chapter's second exercise.)
+\emph{same} says there is one. (Building \cmd{same} is this chapter's
+second exercise. Chapter 9 has one answer; try before you look.)
 
 \lab{a bigger run}\par
 One data set proves little. We ran seven learners on 137 data sets
@@ -369,8 +443,8 @@ One data set proves little. We ran seven learners on 137 data sets
 random positive row is ranked above a random negative one.
 
 \columnbreak
-\begin{center}\small
-\begin{tabular}{@{}lrrr@{}}
+\begin{center}\small\tallpar
+\begin{tabular}[b]{@{}lrrr@{}}
 learner & mean AUC & ranked first & median ms\\\hline
 random forest \cite{breiman01} & 83.1 & 127 & 66.3\\
 LightGBM \cite{ke17}           & 80.4 & 102 & 10.7\\
@@ -385,20 +459,20 @@ as the best one. Milliseconds are for one train and test, on a laptop.
 Random forest is best, but our plain-Python naive Bayes is in the top
 tier on 88 of 137 sets, and runs about 9 times faster.
 
-\exercise{Beat majority. In \texttt{lib/}, run \cmd{python3 nb.py -xval
+\exercise{Beat majority. In \cmd{lib/}, run \cmd{python3 nb.py -xval
 -file ../data/car.csv}, then two more data sets. Find one
 where naive Bayes does \emph{not} beat the majority guess, and say
-why. Then write \texttt{same(xs, ys)} in under 15 lines.}
+why. Then write \cmd{same(xs, ys)} in under 15 lines.}
 \readnext{\cite{dietterich98}: why 5x2.
 \cite{cliff93}: effect sizes that ignore the shape of the data.}
 \end{multicols}
 
 \spread{ch4}{Is it better than guessing?}{evaluation against a
 baseline}{find a data set where it loses}{ch4; python3
-good.py}{score}
+good.py}{score}{\vb{select} (random halves); \vb{diff} (of two lists of scores)}
 
 % ==========================================================================
-\chap{5}{Doubt}
+\chap[Should I trust this verdict?]{5}{Doubt}
 \begin{multicols}{2}
 A verdict without a doubt is a guess in a suit. This chapter grants
 three wishes about doubt.
@@ -423,7 +497,7 @@ where adding points misleads (chapter 6). An empty list means no
 reason was found, not that the verdict is right.
 
 \columnbreak
-Does doubt mean anything? On one split of \texttt{diabetes.csv},
+Does doubt mean anything? On one split of \cmd{diabetes.csv},
 \cmd{trust} doubted 42 of 384 test rows. The card was right on 77\%
 of the rows it trusted, and on 64\% of the rows it doubted. One data
 set, one split: a sign, not a result. The established baseline is a
@@ -446,10 +520,10 @@ doubted.}
 
 \spread{ch5}{Should I trust this verdict?}{calibration, anomaly
 detection, abstention}{raise a threshold; watch doubts
-appear}{ch5; python3 doubt.py}{trust}
+appear}{ch5; python3 doubt.py}{trust}{\vb{sort} (rows, by how well they fit)}
 
 % ==========================================================================
-\chap{6}{Explain}
+\chap[Why that, and not the other? How does it decide?]{6}{Explain}
 \begin{multicols}{2}
 \emph{Why that, and not the other?} People rarely ask ``why $a$?''.
 They ask ``why $a$ rather than $b$?'' \cite{miller19}. For naive Bayes
@@ -483,10 +557,10 @@ probability and the counted share of rows differ by at least 0.15.
 Those are the \emph{caveats} of chapter 5.
 
 \emph{What should I find out next?} When cells are unknown
-(``\texttt{?}''), \cmd{ask} ranks them by how far their points could
+(``\cmd{?}''), \cmd{ask} ranks them by how far their points could
 swing the verdict. The form marks the best one \emph{ask}.
 
-\exercise{Add one panel. In \texttt{ch6/explain.py}, add a view that shows
+\exercise{Add one panel. In \cmd{ch6/explain.py}, add a view that shows
 the top three lines of \cmd{why} for every class, not only the
 runner-up. Count your new lines. Baselines to compare against: LIME
 \cite{ribeiro16}, SHAP \cite{lundberg17}, Anchors \cite{ribeiro18}.}
@@ -496,14 +570,14 @@ runner-up. Count your new lines. Baselines to compare against: LIME
 
 \spread{ch6}{Why that, and not the other?}{contrastive
 explanation}{press \textsf{n} until the reasons change}{ch6;
-python3 explain.py}{whys}
+python3 explain.py}{whys}{\vb{diff} (of ranges, between two classes)}
 
 \spread{ch6b}{How does it decide in general?}{global explanation (a
 scorecard); missing knowledge}{set \cmd{-bins 3}; watch the card
-shrink}{ch6; python3 explain.py}{card}
+shrink}{ch6; python3 explain.py}{card}{\vb{project} (the 8 columns that matter); \vb{label} (ask for one more cell)}
 
 % ==========================================================================
-\chap{7}{Change}
+\chap[What would change the verdict? What should the group change?]{7}{Change}
 \begin{multicols}{2}
 \emph{What would change the verdict?} For each column we may change
 (not locked), \cmd{changes} finds the range that adds the most points
@@ -538,13 +612,246 @@ how many changes? Then press \textsf{4}: does the group plan agree?}
 
 \spread{ch7}{What would change the verdict?}{counterfactual
 explanation}{lock a column; see the answer change}{ch7;
-python3 change.py}{flip}
+python3 change.py}{flip}{no new verb: \vb{select}, then \vb{diff}, is \emph{change}}
 
 \spread{ch7b}{What should the group change?}{planning}{compare the plan
-with one row's change}{ch7; python3 change.py}{plan}
+with one row's change}{ch7; python3 change.py}{plan}{\vb{group} (the rows of one class); \vb{fold} (count the changes)}
 
 % ==========================================================================
-\chap{8}{New wishes}
+\chap[Which rows are like this one? What kinds of rows are there?]{8}{Neighbours}
+\begin{multicols}{2}
+Every chapter so far asked one model about one row. This chapter asks
+the rows themselves. \emph{Which rows are like this one?} needs one new
+idea: a \emph{distance} between two rows.
+
+Start with one column. The \emph{gap} between two cells is 0 if they
+are the same range and 1 if they are as far apart as that column
+allows; in between, it counts how many ranges apart they sit. Two
+symbols are 0 apart (same) or 1 (different). An unknown cell is assumed
+far away: 1. The distance between two rows is then the root of the mean
+squared gap over the input columns \cite{aha91}: 0 for twins, 1 for
+opposites. That is \cmd{dist}, at \cmd{\fact{at-ch8-dist}}.
+
+Sort the train rows by distance to this row and keep the first five.
+Those are its \emph{neighbours}. Until now, picking rows meant a hard
+test (is \textsf{PLAS} over 158?). This is a soft one: no condition,
+just ``like this''.
+
+Neighbours can vote \cite{cover67}. Guess the commonest class among the
+five, and on \cmd{diabetes.csv} that is right for 76\% of the test rows,
+the same as naive Bayes. On \cmd{car.csv} it is 87\% against 83\%; on
+\cmd{titanic.csv}, 78\% against 74\%. (One split each: a sign, not a
+result.) Notice what is missing: nothing was learned. The model is just
+the rows. The price comes later, since every guess measures the
+distance to every train row.
+
+\columnbreak
+\emph{What kinds of rows are there?} Classes are groups that someone
+gave us. Distance lets us \emph{find} groups, without the class. Pick
+one row at random. Three times, add the row farthest from every row
+picked so far. Then give each row to its nearest pick. On
+\cmd{diabetes.csv} the largest of the four kinds found has 114 rows, 85\%
+of them \cmd{tested\_negative}; another has 88 rows, 59\% of them
+\cmd{tested\_positive}. The class column was never read, yet the kinds
+differ in it.
+
+This is quick and crude. Rows that are far from everything are often
+oddities, so they make poor centres; real clustering methods choose
+better ones. It is enough to show the verb.
+
+The screen now holds two opinions: the scorecard's verdict and the
+neighbours' vote. They can differ, and that is useful. The card adds up
+columns one at a time. Neighbours match whole rows, so they can see a
+combination of ranges that the card cannot (chapter 5 called those
+\emph{caveats}).
+
+\exercise{Disagree. Run \cmd{cd ch8; python3 near.py}. Press \textsf{n}
+until the vote and the card differ. Which do you believe? What does
+view 5, \textsf{trust}, say about that row? Then try \cmd{python3
+near.py -near 1 -votes} and \cmd{-near 25}: how many neighbours is
+best?}
+\readnext{\cite{cover67}: with enough rows, the nearest neighbour is
+wrong at most twice as often as the best possible rule.
+\cite{aha91}: learning by keeping rows; the distance used here.}
+\end{multicols}
+
+\spread{ch8}{Which rows are like this one?}{nearest neighbours;
+instance-based learning}{find a row where the vote and the card
+differ}{ch8; python3 near.py}{ch8-near}{\vb{select} (the nearest
+few); \vb{sort} (by distance)}
+
+\spread{ch8b}{What kinds of rows are there?}{clustering}{set
+\cmd{-kinds 8}; do the kinds get purer?}{ch8; python3
+near.py}{ch8-kinds}{\vb{group} (kinds: found, not given)}
+
+% ==========================================================================
+\chap[Can I just ask?]{9}{Seven verbs}
+\begin{multicols}{2}
+\lab{the verbs were a language}\par
+Look back at the line marked \emph{verbs} on each spread. Eight
+chapters, eleven spreads, seven verbs. Five of them are older than
+machine learning: \vb{select}, \vb{project}, \vb{sort},
+\vb{group} and \vb{diff} are how databases have asked questions of
+tables since 1970 \cite{codd70}. And \vb{fold} is their ``aggregate''.
+Only \vb{label} is new, and it is the only one that costs: it asks a
+person.
+
+\lab{the verbs, and their kinds}\par
+\begin{Verbatim}[fontsize=\scriptsize]
+select (rows)
+├─ hard      WHERE range
+├─ soft      NEAR row FIRST k
+├─ random    SOME n
+└─ arriving  ON ARRIVAL
+project (columns)
+├─ named     SELECT cols
+├─ learned   USING TOP k        (by power)
+└─ role      inputs v class
+sort
+├─ by distance   NEAR
+└─ by score      SORT BY goal, doubt, power
+fold
+├─ count, mode   (symbols)
+├─ mean, sd      (numbers)
+└─ bins          (numbers to ranges)
+group
+├─ given     by class
+├─ found     GROUP INTO k       (kinds)
+└─ nested    a tree: group, then group again
+diff
+├─ of ranges   VERSUS           (ranked)
+└─ of spreads  SAME             (Cliff's delta, KS)
+label
+└─ ask someone                  (the only one that costs)
+\end{Verbatim}
+Seven verbs, about twenty kinds. Two kinds have no chapter yet:
+\emph{arriving} (rows that come one at a time) and \emph{nested} (trees).
+
+\lab{idioms}\par
+Verbs combine into short pipelines. We have built seven:
+
+\begin{center}\small\tallpar
+\begin{tabular}[b]{@{}lll@{}}
+idiom & pipeline & ch\\\hline
+predict & select, project the class, fold by mode & 1, 3, 8\\
+describe & group, then fold each group & 2, 8\\
+check & diff of spreads, on two lists of scores & 4\\
+odd & sort by fit; is this row near the bottom? & 5\\
+explain & group by class, then diff of ranges & 6\\
+ask & sort by doubt, select the top, label & 6\\
+change & select the class wanted, diff against this row & 7
+\end{tabular}\end{center}
+
+\columnbreak
+\lab{a language}\par
+Write each verb as a keyword, and an idiom is one line. We call the
+result EZQL:
+\begin{Verbatim}[fontsize=\scriptsize]
+describe  GROUP train INTO 4
+predict   SELECT class FROM train NEAR row FIRST 5
+explain   (train WHERE class = a) VERSUS (train WHERE class = b)
+change    row VERSUS (train NEAR row WHERE class = want FIRST 1)
+check     SAME (scores of a) (scores of b)
+odd       SELECT fit FROM train SORT BY fit
+ask       LABEL SOME 1 OF (cells SORT BY doubt)
+\end{Verbatim}
+\emph{Change} is \emph{explain}, pointed at where you want to be. That
+is the kind of saving a language should give.
+
+\lab{five asks from a car yard}\par
+A test from outside this pamphlet. A course project (\cmd{txt/seai26f})
+lists ten things a car yard might ask of 398 cars
+(\cmd{auto93.csv}, in \cmd{moot}), each tagged with a skill. Those
+cars have no class: they have \emph{goals} (light, quick, economical).
+Here are five of the asks, in EZQL:
+\begin{Verbatim}[fontsize=\scriptsize]
+-- guess:  "guess the fuel use before we see the sticker"
+SELECT MEAN(mpg) FROM cars NEAR car FIRST 5
+
+-- blame:  "say why the bad cars are slow, or thirsty"
+(cars SORT BY goal LAST 40) VERSUS (cars SORT BY goal FIRST 40)
+
+-- fix:    "find the cheapest change that fixes this car"
+car VERSUS ((cars SORT BY goal FIRST 40) NEAR car FIRST 1)
+
+-- spot:   "spot a strange car: a typo, or a scam"
+SELECT dist FROM cars NEAR car FIRST 1
+
+-- choose: "find the best car, test-driving very few"
+LABEL FIRST 1 OF (cars SORT BY guessed goal)      -- and repeat
+\end{Verbatim}
+The count: five asks, five idioms we already had (predict, explain,
+change, odd, ask), no new verb. What changed was arguments: a
+\emph{goal} to sort by in place of a class, a mean in place of a mode,
+and \cmd{LAST} beside \cmd{FIRST}. Two cautions. We picked the five, so
+this is an illustration, not a test. And none of it runs here yet: this
+pamphlet's code reads goal columns but never scores them.
+
+\lab{57 queries, six families}\par
+People have listed the questions asked of data many times: the eleven
+tasks of abduction \cite{menzies96}, the three rungs of Pearl's ladder
+\cite{pearl18}, the nine analytics of Buse and Zimmermann
+\cite{buse12}, and four more lists in this repo's recipe. Together: 57
+queries. Sorted by what each one leaves unknown, they fall into six
+families.
+
+{\small\raggedright
+\textbf{describe} (what is in here?): summarization, modeling,
+remember, how does it work, see, qualitative reasoning, distinct
+products, overlays, positioning.\par
+\textbf{predict} (what is this; what next?): prediction,
+classification, guess, forecasting, trends, simulation, what will it do
+next, what did it just do, what does it achieve, reachable goals.\par
+\textbf{explain} (why this, not that?): explanation, two kinds of
+diagnosis, root cause, blame, justify, why not z, what changed, key
+decisions.\par
+\textbf{change} (what should I do?): planning, plan, fix, do, imagine,
+what if x were different, cheapest way, migration paths, goals, robust
+choice, hardening, avoid failure modes.\par
+\textbf{check} (is it right, the same, odd?): validation, verification,
+certify, race, benchmarking, conflicts, monitoring, monitors, alerts,
+spot, flow, what if it gets it wrong, shadow set.\par
+\textbf{ask} (what is worth its cost?): choose, how much effort, how do
+I use it, tutoring.\par}
+
+\par\vskip 0pt plus 5\baselineskip\penalty-200
+\vskip 0pt plus -5\baselineskip        % keep this label with its text
+\lab{the claim, and what is not done}\par\nopagebreak
+The claim: a new query needs new \emph{arguments}, seldom a new idiom,
+and almost never a new verb. That is a conjecture.
+
+\lab{it runs}\par
+EZQL has no parser. In \cmd{ch9/ezql.py} a query is one call to one
+function, \cmd{q}, and each clause is an optional argument:
+\begin{Verbatim}[fontsize=\scriptsize]
+SELECT class FROM train NEAR row FIRST 5
+q(m, select=klass(m), near_=row, first=5, fold=mode)
+\end{Verbatim}
+Leave a clause out and it does nothing. \cmd{versus}, \cmd{same},
+\cmd{group} and \cmd{label} are four more short functions, and each
+idiom is a line or two that calls them. The next two spreads show all
+of it. What does not run yet: goals (so the car yard's
+\cmd{SORT BY goal} has nothing behind it), and rows that arrive one at
+a time.
+
+\exercise{Test the claim. Take ten of the 57 queries that no chapter
+grants (``root cause'', ``cheapest way'', ``what changed''). Write each
+as an idiom with arguments. How many needed a new idiom? A new verb?}
+\readnext{\cite{codd70}: the paper that gave tables their verbs.}
+\end{multicols}
+
+\spread{ch9}{Can I just ask?}{a query language (EZQL): five
+functions}{write \cmd{LAST 40} of train, sorted by fit, as a call to
+\cmd{q}}{ch9; python3 ezql.py}{ch9-q}{all seven, as functions with
+optional arguments}
+
+\spread{ch9b}{Which question is which query?}{idioms: seven short
+pipelines of verbs}{add an eighth idiom; did it need a new
+verb?}{ch9; python3 ezql.py}{ch9-predict}{no new verb: every idiom is
+built from the five functions}
+
+% ==========================================================================
+\chap{10}{New wishes}
 \begin{multicols}{2}
 \lab{want versus can}\par
 Abduction says what a right answer \emph{is}: assumptions $A$ that,
@@ -614,7 +921,7 @@ monitoring.
 \end{multicols}
 
 % ==========================================================================
-\chap{9}{Beyond tables}
+\chap{11}{Beyond tables}
 \begin{multicols}{2}
 Text, images and series are not tables, but we can make them tables.
 One adapter, three hooks: \emph{mutate}(x) changes an input,
@@ -655,10 +962,10 @@ an answer a person can act on.}
 \begin{multicols}{2}
 The claim was: if code is cut into small reusable parts, each new wish
 costs less new code than the one before. Here are the counts, made by
-\texttt{make} from the code itself.
+\cmd{make} from the code itself.
 
-\begin{center}\small
-\begin{tabular}{@{}rlrr@{}}
+\begin{center}\small\tallpar
+\begin{tabular}[b]{@{}rlrr@{}}
 ch & wish & model & panel\\\hline
 1 & what is this? how often right? & \fact{ch1-model} & \fact{ch1-view}\\
 2 & what is in this data? & \fact{ch2-model} & \fact{ch2-view}\\
@@ -668,7 +975,11 @@ ch & wish & model & panel\\\hline
 6 & why that, not the other? & \fact{ch6-model} & \fact{ch6-view}\\
 6 & how does it decide? & \fact{ch6b-model} & \fact{ch6b-view}\\
 7 & what would flip it? & \fact{ch7-model} & \fact{ch7-view}\\
-7 & what should the group do? & \fact{ch7b-model} & \fact{ch7b-view}
+7 & what should the group do? & \fact{ch7b-model} & \fact{ch7b-view}\\
+8 & which rows are like this? & \fact{ch8-model} & \fact{ch8-view}\\
+8 & what kinds of rows? & \fact{ch8b-model} & \fact{ch8b-view}\\
+9 & can I just ask? & \fact{ch9-model} & \fact{ch9-view}\\
+9 & which question, which query? & \fact{ch9b-model} & \fact{ch9b-view}
 \end{tabular}\end{center}
 
 \columnbreak
@@ -692,6 +1003,10 @@ flat bars refute it. That experiment is not yet run.
 % Each entry is marked XXX until someone checks it against the source,
 % and each still needs a url.
 
+\bibitem{aha91} % XXX to be checked
+D.~Aha, D.~Kibler, M.~Albert. Instance-based learning algorithms.
+\emph{Machine Learning} 6:37--66, 1991.
+
 \bibitem{breiman01} % XXX to be checked
 L.~Breiman. Random forests. \emph{Machine Learning} 45(1):5--32, 2001.
 
@@ -711,9 +1026,17 @@ analytics. \emph{ICSE}, 2012.
 N.~Cliff. Dominance statistics: ordinal analyses to answer ordinal
 questions. \emph{Psychological Bulletin} 114(3):494--509, 1993.
 
+\bibitem{codd70} % XXX to be checked
+E.~Codd. A relational model of data for large shared data banks.
+\emph{Communications of the ACM} 13(6):377--387, 1970.
+
 \bibitem{compton90} % XXX to be checked
 P.~Compton and R.~Jansen. A philosophical basis for knowledge
 acquisition. \emph{Knowledge Acquisition} 2(3):241--258, 1990.
+
+\bibitem{cover67} % XXX to be checked
+T.~Cover and P.~Hart. Nearest neighbor pattern classification.
+\emph{IEEE Transactions on Information Theory} 13(1):21--27, 1967.
 
 \bibitem{dietterich98} % XXX to be checked
 T.~Dietterich. Approximate statistical tests for comparing supervised

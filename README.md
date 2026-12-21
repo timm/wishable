@@ -1,6 +1,24 @@
 # wishable
 converting user wishes into running ai
 
+## Install
+
+You need Python 3.9 or later, and git. Nothing else on Mac or Linux.
+
+    git clone https://github.com/timm/wishable
+    cd wishable/ch1
+    python3 major.py          # q quits
+
+On Windows, the screens need one package first:
+
+    pip install windows-curses
+
+For more data (over 100 csv files, same format), get `moot`, next to
+this repo, and point any chapter at one of its files:
+
+    git clone https://github.com/timm/moot
+    python3 major.py -file ../../moot/classify/soybean.csv
+
 ## Use it
 
 Python 3, standard library only. Pick a chapter, go to its folder, run
@@ -13,7 +31,7 @@ its one file, then edit it:
 
 | path | what |
 |---|---|
-| `ch1/` .. `ch7/` | one file per chapter: loads the one before, adds its own bits |
+| `ch1/` .. `ch9/` | one file per chapter: loads the one before, adds its own bits |
 | `lib/tui.py` | the screen every chapter shares (the only file using curses) |
 | `lib/nb.py` | the learner and its services; `lib/cli.py` reads settings |
 | `data/` | csv files: row 1 names the columns; the class ends in `!` |

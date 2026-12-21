@@ -55,7 +55,7 @@ clean: ## pamphlet ## empty var/ (all of it is made by make)
 $(Here)/var/facts.tex: $(Code) $(Here)/data/diabetes.csv
 	cd $(Here) && $(PY) tools/gen.py
 
-$(Pdf): $(Here)/wishable.tex $(Here)/var/facts.tex
+$(Pdf): $(Here)/wishable.tex $(Here)/var/facts.tex $(Here)/docs/genie.png
 	cd $(Here) && tectonic --outdir var wishable.tex 2>&1 | \
 	  grep -v "^note: \|Underfull\|Overfull" ; \
 	cp $(Here)/var/wishable.pdf $(Pdf); echo "made $(Pdf)"

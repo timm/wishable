@@ -310,6 +310,11 @@ def span(m, at, v):
   if hi is None: return f">={v:.4g}"
   return f"<{hi:.4g}" if v == bs[0] else f"{v:.4g}..{hi:.4g}"
 
+def place(m, at, v):
+  "0..1: where a cell sits in its column's ranges. None for symbols."
+  bs = m.t.bins[at]
+  return bs.index(v) / max(1, len(bs) - 1) if bs else None
+
 def cell(m, at, s):
   "Typed text as one of column at's ranges; None if it is not one."
   v, bs = coerce(s), m.t.bins[at]

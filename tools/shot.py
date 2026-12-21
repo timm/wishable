@@ -6,7 +6,7 @@
 # KEYS are the screen's keys, plus U D L R for the arrows and V for tab.
 import curses, importlib.util, os, sys
 FILE, KEYS = sys.argv[1:3]
-W, H = (int(x) for x in (sys.argv[3:5] or [110, 22]))
+W, H = (int(x) for x in (sys.argv[3:5] or [110, 20]))
 sys.argv[1:] = []
 curses.color_pair = lambda n: n << 8         # no terminal: keep the number
 spec = importlib.util.spec_from_file_location("chapter", FILE)
