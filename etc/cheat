@@ -1,0 +1,16 @@
+{t}wishable{x} {d}─────────────────────────────────────────────{x}
+
+ {d}edit{x}    {k}vi{x} FILE      nvim, our setup
+
+ {d}menu{x}    {k}alt-h{x}        this menu {d}(q closes it){x}
+
+ {d}split{x}   {k}|{x} beside   {k}-{x} below
+         {k}ctrl-arrows{x} move between splits
+
+ {d}files{x}   {k}:Lex{x}         file tree beside {d}(:q closes it){x}
+
+ {d}find{x}    {k}vf{x} fuzzy-pick a file to edit   {k}z{x} NAME jump dir   {k}rg{x} {k}fd{x} {k}ll{x} {k}tree{x}
+
+ {d}make{x}    {k}help{x} {k}check{x} {k}pdf{x} {k}view{x} {k}loc{x} {k}watch{x} {k}push{x} {d}(plain commands too){x}
+         {k}make pdfs{x}    print the *.py here, open in Skim
+{d}────────────────────────────────────────────────────{x}

@@ -43,9 +43,13 @@ its one file, then edit it:
     make view      # build it, then open it
     make check     # curses only in tui.py; no model reach-ins; 75 chars
     make pdfs      # print the *.py here to ~/tmp/*.pdf (needs a2ps)
+    make install   # any platform: etc/ configs; clone moot
+    make mac       # macOS only: brew tools (pypy3, a2ps, rg, fzf), Skim
+    make sh        # bash with our prompt and aliases; vi = clean nvim
 
-Every subdir's Makefile is one line, `include ../Makefile`, so these
-work from anywhere in the repo.
+Every subdir's Makefile is one line that includes the root one
+(`include ../Makefile`, or `include ../../Makefile` two levels down),
+so these work from anywhere in the repo.
 
 Needs Tectonic. Everything else is in this repo.
 
