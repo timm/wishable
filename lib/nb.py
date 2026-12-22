@@ -20,6 +20,7 @@ the = o(file=os.path.join(HERE, "../data/diabetes.csv"),
         seed=1, bins=7, m=2, test=.5,
         top=8, beam=10, k=3, gap=.15,
         row=0, want="",                # for the services' commands
+        where="",                      # a filter, e.g. "AGE=50 sex=male"
         strange=.05, close=.1, few=5)  # when to doubt (see trust)
 
 # -- Num, Sym : columns summarize values (from enuf.py) -------------------
@@ -80,7 +81,7 @@ def discretize(t):
            for at, s in enumerate(t.cols.names)]
   d = Tbl([names] + [[bin(bins.get(at), v) for at, v in enumerate(r)]
                      for r in t.rows])
-  d.raw, d.bins = t, bins
+  d.raw, d.bins = t, bins | {t.cols.klass: []}   # the class: no bins
   return d
 
 def cond(name, lo, bs):

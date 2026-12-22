@@ -55,7 +55,7 @@ app = tui.extend(
   explain.app, name="change", note=note,
   views=[("change", change, "python3 change.py -row {i} -flip", nb.flip),
          ("plan", plan, "python3 change.py -plan", nb.plan)],
-  keys=[("c", "want", tui.K("c"), want), ("x", "lock", tui.K("x"), lock),
+  keys=[("w", "want", tui.K("w"), want), ("x", "lock", tui.K("x"), lock),
         ("a", "apply", tui.K("a"), apply)])
 
 # -- the same answers, without the screen ---------------------------------

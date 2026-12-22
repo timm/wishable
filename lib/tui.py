@@ -3,7 +3,8 @@
 # curses. A chapter makes an App of its own few bits, then calls run().
 #
 #   ┌ side ─────┐┌ info ──────────────────┐   side: one row, as a form
-#   │           │└────────────────────────┘   info: the verdict; a test's
+#   │           │└────────────────────────┘         f: its cells filter
+#   │           │                             info: the verdict; a test's
 #   │           │ menu: 1 why │ 2 card ...          flash shows here
 #   │           │┌ main ──────────────────┐   menu: a tab per view
 #   │           ││                        │   main: the view picked
@@ -31,14 +32,15 @@ def App(**kw):
     show=lambda m, at, v: str(v),    # a value as text
     parse=None,    # (m, at, text) -> a value, or None
     truth=None,    # (m, row) -> its real label ("?" = unknown)
-    guess=None,    # (m, row) -> the model's label
+    guess=None,    # (m, row) -> the model's label. None: no test keys
     now=None,      # ui -> d, worked out once per redraw (d.best: label)
     info=None,     # (ui, d) -> lines for info
     note=None,     # (ui, d, at) -> (text, colour) right of a cell
     foot=None,     # (ui, d) -> lines under the form
     views=[],      # [(name, (ui, d) -> lines, command, function)]
     keys=[],       # [(label, help, keys, (ui, k) -> ...)]
-    tagline=None)  # (ui, d) -> text; default: the view's command
+    tagline=None,  # (ui, d) -> text; default: the view's command
+    mark="")       # a watermark, top right (e.g. "to be changed")
     | kw))
 
 def extend(app, views=(), keys=(), **kw):
@@ -51,9 +53,11 @@ def Ui(app):
   ui = o(app=app, m=app.load(), i=0, cur=0, view=0, score={},
          flash=None, due=0, running=False, speed=2,
          lw=None, vh=None, geo=(44, 6))                  # pane sizes
-  return fresh(ui)
+  ui.where, ui.kept = {}, every(ui)                      # the filter
+  return fresh(keep(ui, asked(app, ui.m)))
 
-def rows(ui): return ui.app.rows(ui.m)
+def every(ui): return ui.app.rows(ui.m)     # all rows
+def rows(ui): return ui.kept                # those the filter keeps
 def cols(ui): return ui.app.cols(ui.m)
 def here(ui): return cols(ui)[ui.cur]       # the column at the cursor
 
@@ -86,30 +90,68 @@ def tick(ui):
   if ui.running and ui.flash is None:
     mark(ui, SPEEDS[ui.speed]); return True
 
+# -- filter : the form as a query. Cells with a value must match; "?"
+# is any. Every view then works on rows(ui), not every(ui) --------------
+def read(app, m, at, s):
+  "Typed text as a value of column at; None if it is not one."
+  if s == "?": return s
+  return (app.parse(m, at, s) if app.parse else
+          next((v for v in app.values(m, at)
+                if s in (str(v), app.show(m, at, v))), None))
+
+def asked(app, m, s=None):
+  "Text such as 'AGE=50 sex=male' (default: -where) as {column: value}."
+  s = getattr(app.the, "where", "") if s is None else s
+  names, out = app.names(m), {}
+  for name, v in (word.split("=") for word in s.split()):
+    at = names.index(name)
+    if (v := read(app, m, at, v)) not in (None, "?"): out[at] = v
+  return out
+
+def select(rows, where):
+  "The rows that agree with every cell of the filter."
+  return [r for r in rows if all(r[at] == v for at, v in where.items())]
+
+def chosen(app, m):
+  "Without the screen: the rows that -where keeps."
+  return select(app.rows(m), asked(app, m))
+
+def keep(ui, where):
+  "Set the filter (unless no row agrees), and go to its first row."
+  if kept := select(every(ui), where):
+    ui.where, ui.kept, ui.i = where, kept, 0
+    ui.score, ui.running = {}, False
+  return ui
+
+def sift(ui, k):
+  keep(ui, {at: ui.row[at] for at in cols(ui) if ui.row[at] != "?"})
+def clear(ui, k): keep(ui, {}); blank(ui, k)
+
+def pct(n, d): return f"{100 * n / max(1, d):.0f}%"
+def bar(n, d, w=20): return "█" * round(w * n / max(1, d))
+
 # -- keys : (label, help, keys, do). do(ui, k) may return "quit", or
 # (prompt, then) to read a line and call then(ui, line) -----------------
 U, D = curses.KEY_UP, curses.KEY_DOWN
 L, R = curses.KEY_LEFT, curses.KEY_RIGHT
+SL, SR = curses.KEY_SLEFT, curses.KEY_SRIGHT
 def K(s): return tuple(map(ord, s))
 
 def move(ui, k):
   ui.cur = (ui.cur + (1 if k in (D, ord("j")) else -1)) % len(cols(ui))
 
 def step(ui, k):
-  "Left or right: the cell under the cursor takes the next value."
-  at = here(ui); vs = ui.app.values(ui.m, at)
-  d = 1 if k in (R, ord("l")) else -1
-  j = vs.index(ui.row[at]) if ui.row[at] in vs else (len(vs), -1)[d > 0]
-  ui.row[at] = vs[max(0, min(len(vs) - 1, j + d))]
+  "Left or right: the next value for the cursor's cell (shift: 5 on)."
+  at = here(ui); vs = ["?"] + list(ui.app.values(ui.m, at))
+  n = 5 if k in (SL, SR) + K("HL") else 1
+  d = n if k in (R, SR) + K("lL") else -n
+  j = vs.index(ui.row[at]) if ui.row[at] in vs else 0
+  ui.row[at] = vs[max(0, min(len(vs) - 1, j + d))]   # vs[0]: unknown
 
 def typed(ui, s):
   "A typed value for the cell under the cursor (ignored if not one)."
-  at, app = here(ui), ui.app
-  v = (app.parse(ui.m, at, s) if app.parse else
-       next((v for v in app.values(ui.m, at)
-             if s in (str(v), app.show(ui.m, at, v))), None))
-  if s == "?": v = "?"
-  if v is not None: ui.row[at] = v
+  at = here(ui)
+  if (v := read(ui.app, ui.m, at, s)) is not None: ui.row[at] = v
 
 def goto(ui, s):
   if s.isdigit(): ui.i = int(s) - 1; fresh(ui)
@@ -136,6 +178,7 @@ def taller(ui, k): ui.vh = ui.geo[1] + (1 if k == ord("]") else -1)
 
 FORM = [("↑↓", "cell", (U, D) + K("kj"), move),
         ("←→", "value", (L, R) + K("hl"), step),
+        ("⇧←→", "5 values", (SL, SR) + K("HL"), step),
         ("⏎", "type", (10, 13, curses.KEY_ENTER),
          lambda ui, k: (ui.app.names(ui.m)[here(ui)] + ":", typed)),
         ("?", "unknown", K("?"), unknown), ("u", "undo", K("u"), undo),
@@ -145,12 +188,16 @@ TEST = [("t", "test", K("t"), test), ("␣", "auto", K(" "), auto),
         ("+/-", "speed", K("+=-_"), faster),
         ("T", "all", K("T"), everything),
         ("r", "reset", K("r"), reset)]
+FILTER = [("f", "filter", K("f"), sift), ("c", "clear", K("c"), clear)]
 SCREEN = [("tab", "view", (9,) + K("123456789"), view),
           ("<>", "width", K("<>"), wider),
           ("[]", "height", K("[]"), taller),
           ("q", "quit", K("q"), lambda ui, k: "quit")]
 
-def table(ui): return FORM + TEST + ui.app.keys + SCREEN
+def table(ui):
+  "Every key. A screen with nothing to guess has nothing to test."
+  return (FORM + FILTER + (TEST if ui.app.guess else []) +
+          ui.app.keys + SCREEN)
 
 def press(ui, k):
   "One key: find it in the tables and do it."
@@ -200,11 +247,14 @@ def side(scr, ui, d, h, w):
   edited = " (edited)" if ui.row != rows(ui)[ui.i] else ""
   box(scr, 0, 0, h, w, f"{app.name}: row {ui.i + 1} of "
                        f"{len(rows(ui))}{edited}")
-  foot = (app.foot(ui, d) if app.foot else []) + [tally(ui)]
+  foot = ((app.foot(ui, d) if app.foot else []) +
+          ([(f"filter: {len(rows(ui))} of {len(every(ui))} rows", YELLOW)]
+           if ui.where else []) + ([tally(ui)] if app.guess else []))
   nw = max(len(names[at]) for at in cols(ui))
   for j, at in enumerate(cols(ui)[:h - 3 - len(foot)]):
     s, c = app.note(ui, d, at) if app.note else ("", 0)
-    put(scr, j + 1, 1, f"{' >'[j == ui.cur]}{names[at]:{nw}} "
+    put(scr, j + 1, 1,                  # "=": the filter fixes this cell
+        f"{' >'[j == ui.cur]}{names[at]:{nw}}{' ='[at in ui.where]}"
         f"{app.show(m, at, ui.row[at]):>13}",
         ink(YELLOW, True) if j == ui.cur else 0, w - 8)
     put(scr, j + 1, w - 7, f"{s:>6}", ink(c))
@@ -249,6 +299,9 @@ def draw(scr, ui):
   lines(scr, vh + 2, lw + 2, (app.views[ui.view][1](ui, d)
                              if app.views else [("no views yet", 0)]),
         bot - vh - 3, w - lw - 3)
+  if app.mark:
+    put(scr, 0, w - len(app.mark) - 4, f" {app.mark} ",
+        curses.A_REVERSE | ink(RED, True))
   for j, s in enumerate(keys):
     put(scr, bot + j, 0, s.ljust(w), curses.A_REVERSE)
   put(scr, h - 1, 0, " " + tagline(ui, d), curses.A_DIM)
@@ -258,8 +311,11 @@ def tagline(ui, d):
   "The same answer without the screen: the view's command, its code."
   if ui.app.tagline: return ui.app.tagline(ui, d)
   if not ui.app.views: return ""
-  _, _, cmd, f = ui.app.views[ui.view]
-  return f"$ {cmd.format(i=ui.i)}      code: {where(f)}"
+  _, _, cmd, f = ui.app.views[ui.view]; names = ui.app.names(ui.m)
+  s = " ".join(f"{names[at]}={v}" for at, v in ui.where.items())
+  i = next(j for j, r in enumerate(every(ui)) if r is rows(ui)[ui.i])
+  cmd = cmd.format(i=i, where=f' -where "{s}"' if s else "")
+  return f"$ {cmd}      code: {where(f)}"
 
 def ask(scr, prompt):
   "Read one line on the tagline."

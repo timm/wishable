@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -B
-# ch1/major.py : the smallest learner there is: guess the commonest label.
+# ch2/major.py : the smallest learner there is: guess the commonest label.
 # Two wishes: "what is this?" and "how often is that right?"
 #   python3 major.py                  the screen (t tests, T tests all)
 #   python3 major.py -row 3 -guess    the same answer, without it
@@ -48,6 +48,7 @@ def counts(ui, d):
 
 app = tui.App(
   name="majority", the=the, load=model,
+  mark="to be changed",             # later chapters inherit this
   rows=lambda m: m.test, names=lambda m: m.names,
   cols=lambda m: [at for at in range(len(m.names)) if at != m.y],
   values=lambda m, at: sorted({r[at] for r in m.train}, key=str),

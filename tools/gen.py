@@ -15,7 +15,7 @@ sys.path.insert(0, HERE); import snip
 # name: (chapter file, keys pressed, model code, screen code).
 # Code is "name" (from lib/nb.py) or "file:name" (from the chapter file).
 S = dict(
-  ch1=("ch1/major.py", "T",
+  ch1=("ch2/major.py", "T",
        "c:load c:commonest c:guess c:right c:model".split(),
        "c:counts c:app".split()),
   ch2=("ch2/tables.py", "2",
