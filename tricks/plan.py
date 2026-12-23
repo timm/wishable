@@ -1,10 +1,11 @@
 #!/usr/bin/env -S python3 -B
 # vim: set et ts=2 sw=2 sts=2 cc=75 :
 """
-tode : just enough to regress, classify, optimize, plan, and explain
+plan : label a few random rows, find the few x ranges where good rows
+       live, use those ranges to pick the best of the rest.
 (c) 2027 Tim Menzies <timm@ieee.org>, MIT license
 
-USAGE: python3 -B tode.py [OPTIONS] [COMMANDS]    (read left to right)
+USAGE: python3 -B plan.py [OPTIONS] [COMMANDS]      (read left to right)
 
 OPTIONS:
   -file    csv data  = ~/gits/moot/optimize/misc/auto93.csv
@@ -17,27 +18,10 @@ OPTIONS:
   -jobs    processes, for -moot    = 8
 
 COMMANDS:"""
-import re, sys, random, glob, os, multiprocessing
-from data import *
+from data import disty, mean, Tbl, validate, win, within, xbins
+from lib import cli, csv, many, settings, xval
 
-the = o(**{k: coerce(v) for k, v in
-           re.findall(r"\n  -(\w+)[^=\n]*=\s*(\S+)", __doc__)})
-
-# -- Bins -----------------------------------------------------------------
-def xbins(tbl, bins=5):
-  "Yield (at, lo, hi) for every bin of every x column."
-  for at in tbl.cols.x:
-    col = tbl.cols.all[at]
-    if type(col) is Sym:
-      for x in col: 
-        yield at,x,x
-    else:
-      for lo,hi in discretize((r[at] for r in tbl.rows), bins):
-        yield at,lo,hi
-
-def within(x, lo, hi):
-  "True if x is the symbol lo, or lo <= x < hi. Unknowns are never in."
-  return x != "?" and (x == lo or lo <= x < hi)
+the = settings(__doc__)
 
 # -- Learn ----------------------------------------------------------------
 def bestBins(bins, tbl, top=4):
@@ -75,10 +59,9 @@ def wins(file, repeats=20):
     out += [round(w(best))]
   return tbl, bins, sorted(out)
 
-def median(file):
+def _plan(file):
   "Median win on one file."
   ws = wins(file, the.repeats)[2]
-  print(".", file=sys.stderr, end="", flush=True)
   return ws[len(ws) // 2]
 
 def main(file="~/gits/moot/optimize/misc/auto93.csv", repeats=20):
@@ -87,6 +70,7 @@ def main(file="~/gits/moot/optimize/misc/auto93.csv", repeats=20):
   show(tbl, bins)
   print("  wins", *ws)
   print("  win", ws[len(ws) // 2])
+  return ws[len(ws) // 2]
 
 # -- Tests ----------------------------------------------------------------
 def eg_xbins():
@@ -101,22 +85,17 @@ def eg_xbins():
 def eg_best():
   "The best bins, if we could label every row."
   tbl = Tbl(csv(the.file))
-  show(tbl, bestBins(xbins(tbl, the.bins), tbl, the.top))
+  bins = bestBins(xbins(tbl, the.bins), tbl, the.top)
+  show(tbl, bins)
+  assert bins[0][1] < 0             # the best bin beats the mean row
 
 def eg_main():
   "Learn bins on the.file; report wins over the.repeats splits."
-  main(the.file, repeats=the.repeats)
+  assert main(the.file, repeats=the.repeats) > 0   # beats the mean row
 
 def eg_moot():
   "Median win of every csv under the.dir, the.jobs files at a time."
-  files = glob.glob(os.path.expanduser(the.dir) + "/*/*.csv")
-  with multiprocessing.get_context("fork").Pool(the.jobs) as pool:
-    print(".", file=sys.stderr, end="", flush=True)
-    ws = sorted(pool.imap_unordered(median, files))
-  print(file=sys.stderr)
-  for i in range(0, len(ws), 10):
-    print(*[f"{w:4}" for w in ws[i:i+10]], sep="")
-  print("\n  n", len(ws),
-        *[f"q{p} {ws[len(ws) * p // 100]}" for p in (10, 25, 50, 75)])
+  ws = many(_plan, the.dir, the.jobs)
+  assert ws[len(ws) // 2] > 50
 
 if __name__ == "__main__": cli(the, globals())

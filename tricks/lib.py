@@ -2,7 +2,7 @@
 # vim: set et ts=2 sw=2 sts=2 cc=75 :
 # lib : tricks that know nothing about tables or settings
 # (c) 2027 Tim Menzies <timm@ieee.org>, MIT license
-import random, os, sys, types
+import glob, multiprocessing, os, random, re, sys, types
 BIG = 1E32
 
 # -- Files ----------------------------------------------------------------
@@ -13,17 +13,23 @@ def coerce(s):
     except ValueError: pass
   return {"True": True, "False": False}.get(s, s.strip())
 
+def settings(doc):
+  "Settings, from the '  -key  text = default' lines of a help string."
+  return types.SimpleNamespace(**{k: coerce(v) for k, v in
+           re.findall(r"\n  -(\w+)[^=\n]*=\s*(\S+)", doc)})
+
 def cli(the, g):
-  "-x runs eg_x() (-all runs each); -key value sets the.key; -h = help."
+  "-x runs eg_x() (-all: each, bar moot); -key value sets the.key; -h."
   egs = {k[3:]: f for k, f in g.items() if k.startswith("eg_")}
   args = sys.argv[1:] or ["-h"]
   while args:
     k = args.pop(0).lstrip("-")
     if k == "h":
       print((g.get("__doc__") or "").strip())
-      for name, f in egs.items(): print(f"  -{name:8}{f.__doc__ or ''}")
+      for name, f in egs.items(): print(f"  -{name:9}{f.__doc__ or ''}")
     elif k == "all":
-      for name, f in egs.items(): print("\n# " + name); f()
+      for name, f in egs.items():
+        if name != "moot": print("\n# " + name); f()   # moot is slow
     elif f := egs.get(k): f()
     elif type(v := vars(the).get(k)) is bool: setattr(the, k, not v)
     elif k in vars(the) and args: setattr(the, k, coerce(args.pop(0)))
@@ -36,6 +42,18 @@ def csv(f):
       if line := line.strip(): yield [coerce(x) for x in line.split(",")]
 
 # -- Lists ----------------------------------------------------------------
+def le(x, y):
+  "True if x <= y; pass as `lt` to make `bisect` find the rightmost place."
+  return x <= y
+
+def bisect(a, x, key=lambda z: z, lt=lambda x, y: x < y):
+  "Leftmost place in sorted `a` to insert x (rightmost, if lt=le)."
+  lo, hi = 0, len(a)
+  while lo < hi:
+    mid = (lo + hi) // 2
+    lo, hi = (mid + 1, hi) if lt(key(a[mid]), x) else (lo, mid)
+  return lo
+
 def shuffle(xs):
   "A shuffled copy of xs; xs itself is left alone."
   xs = xs[:]; random.shuffle(xs); return xs
@@ -52,6 +70,21 @@ def discretize(lst, bins=5):
   lst = sorted(v for v in lst if v != "?")
   cuts = sorted(set(lst[::max(1, len(lst) // bins)][:bins]))[1:]
   return list(zip([-BIG] + cuts, cuts + [BIG]))
+
+def many(fn, dir, jobs=8):
+  "Print, sorted, fn(file) of each csv under dir; `jobs` files at a time."
+  files = glob.glob(os.path.expanduser(dir) + "/**/*.csv", recursive=True)
+  out = []
+  with multiprocessing.get_context("fork").Pool(jobs) as pool:
+    for x in pool.imap_unordered(fn, files):
+      out += [] if x is None else [x]         # None: fn skipped that file
+      print(".", file=sys.stderr, end="", flush=True)
+  print(file=sys.stderr); out.sort()
+  for i in range(0, len(out), 10):
+    print(*[f"{x:4}" for x in out[i:i+10]], sep="")
+  print("\n  n", len(out),
+        *[f"q{p} {out[len(out) * p // 100]}" for p in (10, 25, 50, 75)])
+  return out
 
 # -- Tests ----------------------------------------------------------------
 EG = "~/gits/moot/optimize/misc/auto93.csv"      # a small example file
@@ -79,5 +112,11 @@ def eg_cuts():
   print(" ", bins)
   assert len(bins) == 4 and bins[0][0] == -BIG and bins[-1][1] == BIG
   assert all(a[1] == b[0] for a, b in zip(bins, bins[1:]))
+
+def eg_bisect():
+  "Finds the leftmost place; or the rightmost, when told lt=le."
+  a = [1, 3, 3, 3, 7]
+  assert [bisect(a, x) for x in [0, 3, 5, 9]] == [0, 1, 4, 5]
+  assert bisect(a, 3, lt=le) == 4
 
 if __name__ == "__main__": cli(types.SimpleNamespace(), globals())

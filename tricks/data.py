@@ -4,7 +4,7 @@
 # (c) 2027 Tim Menzies <timm@ieee.org>, MIT license
 import math
 from types import SimpleNamespace as o
-from lib import *
+from lib import cli, csv, discretize, EG
 
 # -- Columns --------------------------------------------------------------
 Sym = dict                  # symbol -> how often it was seen
@@ -58,6 +58,23 @@ def Tbl(src):
 def clone(tbl, rows=[]):
   "A new table with tbl's columns, holding rows."
   return Tbl([tbl.cols.names] + rows)
+
+# -- Bins -----------------------------------------------------------------
+def xbins(tbl, bins=5):
+  "Yield (at, lo, hi) for every bin of every x column."
+  for at in tbl.cols.x:
+    col = tbl.cols.all[at]
+    if type(col) is Sym:
+      for x in col: 
+        yield at,x,x
+    else:
+      for lo,hi in discretize((r[at] for r in tbl.rows), bins):
+        yield at,lo,hi
+
+def within(x, lo, hi):
+  "True if x is the symbol lo, or lo <= x < hi. Unknowns are never in."
+  if x == "?": return False
+  return x == lo if lo == hi else lo <= x < hi
 
 # -- Distance -------------------------------------------------------------
 def norm(num, v):

@@ -62,6 +62,12 @@ mac: install ## start ## macOS only: brew tools (pypy3 a2ps rg fzf ..), Skim, ne
 sh: $(Etcs) ## start ## bash with our prompt and aliases; vi = clean nvim
 	bash --rcfile $(Etc)/bashrc -i
 
+# A dir that sets Tests before its include checks those files instead
+ifdef Tests
+check:
+	for f in $(Tests); do $(PY) -B $$f -all > /dev/null || \
+	  { echo "FAIL $$f"; exit 1; }; echo "ok   $$f"; done
+else
 check: ## start ## the repo's rules: curses only in tui.py, 75 chars, all run
 	cd $(Here); \
 	echo "only lib/tui.py may import curses:"; \
@@ -75,6 +81,7 @@ check: ## start ## the repo's rules: curses only in tui.py, 75 chars, all run
 	echo "every chapter's commands run:"; \
 	for f in ch*/*.py; do (cd $$(dirname $$f) && \
 	  $(PY) $$(basename $$f) -h > /dev/null) || exit 1; done; echo ok
+endif
 
 pdf: $(Pdf) ## pamphlet ## build docs/wishable.pdf (needs tectonic)
 
