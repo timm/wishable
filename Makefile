@@ -23,7 +23,10 @@ Pdf  := $(Here)/docs/wishable.pdf
 Open := $(shell [ $$(uname) = Darwin ] && echo open || \
           { command -v wslview || command -v xdg-open; })
 View := $(shell [ -d /Applications/Skim.app ] && echo open -a Skim || \
-          echo $(Open))#  pdfs: Skim reloads a rebuilt pdf in place
+          echo $(Open))
+# Skim keeps showing the old pdf after a rebuild, so tell it to reload
+Fresh := [ ! -d /Applications/Skim.app ] || osascript -e \
+          'tell application "Skim" to revert front document' > /dev/null 2>&1 || true
 
 E := $(shell printf '\033')#   colours: $R red ... $X back to normal
 R := $(E)[31m
@@ -76,7 +79,7 @@ check: ## start ## the repo's rules: curses only in tui.py, 75 chars, all run
 pdf: $(Pdf) ## pamphlet ## build docs/wishable.pdf (needs tectonic)
 
 view: $(Pdf) ## pamphlet ## build it, then open it
-	$(View) $(Pdf)
+	$(View) $(Pdf); $(Fresh)
 
 clean: ## pamphlet ## empty var/ (all of it is made by make)
 	rm -f $(Here)/var/*
@@ -89,8 +92,21 @@ $(Pdf): $(Here)/wishable.tex $(Here)/var/facts.tex $(Here)/docs/genie.png
 	  grep -v "^note: \|Underfull\|Overfull" ; \
 	cp $(Here)/var/wishable.pdf $(Pdf); echo "made $(Pdf)"
 
-pdfs: $(patsubst %.py,$(HOME)/tmp/%.pdf,$(wildcard *.py)) ## print ## *.py here to ~/tmp/*.pdf
-	$(if $(wildcard *.py),,echo "no *.py in $(CURDIR): cd to ch1, lib, tools .. first")
+# Which files, in what order: a dir's Makefile can set this before its include
+Pys ?= $(wildcard *.py)
+# Lines per column: room for the longest file, so none spills (113 or more)
+Long = $(shell wc -l $(Pys) | awk '$$2 != "total" && $$1 > n {n = $$1} \
+         END {print (n > 111 ? n + 2 : 113)}')
+
+pdfs: ## print ## the *.py here, side by side (one per column), to ~/tmp/DIR.pdf
+	[ -n "$(Pys)" ] || { echo "no *.py in $(CURDIR): cd to ch1, lib, tools .. first"; exit 1; }
+	mkdir -p $(HOME)/tmp
+	a2ps -q -Br -M letter -l 82 -L $(Long) --columns 3 --line-numbers=1 \
+	  --borders=no --pro=color --pretty-print=python -A fill \
+	  --header="" --left-footer="$(Pys)" --right-footer="page %s./%s#" \
+	  -o - $(Pys) | ps2pdf - $(HOME)/tmp/$(notdir $(CURDIR)).pdf
+	echo "made $(HOME)/tmp/$(notdir $(CURDIR)).pdf"
+	$(View) $(HOME)/tmp/$(notdir $(CURDIR)).pdf; $(Fresh)
 
 ~/tmp/X.pdf: ## print ## X.py to ~/tmp/X.pdf: colour, 2 columns, line numbers
 
@@ -100,7 +116,7 @@ $(HOME)/tmp/%.pdf: %.py
 	  --borders=no --pro=color --pretty-print=python \
 	  --header="" --left-footer="$<" --right-footer="page %s./%s#" \
 	  -o - $< | ps2pdf - $@
-	echo "made $@"; $(View) "$@"
+	echo "made $@"; $(View) "$@"; $(Fresh)
 
 loc: ## code ## lines per file, smallest first
 	cd $(Here) && wc -l lib/*.py ch*/*.py tools/*.py | sort -n
@@ -236,7 +252,7 @@ vim.opt.backupdir   = Cache .. "/backup"
 -- status: grandparent/parent/file, then line/lines:col and percent
 vim.opt.statusline  = "%{expand('%:p:h:h:t')}/%{expand('%:p:h:t')}/%t" ..
                       " %m %r %=%l/%L:%c %p%%"
-vim.opt.laststatus  = 3              -- one status bar for all splits
+vim.opt.laststatus  = 2              -- each split: its own bar, its file
 vim.cmd [[autocmd BufReadPost * silent! normal! g`"]]
 vim.cmd [[syntax on]]
 vim.cmd [[colorscheme lunaperche]]

@@ -27,7 +27,7 @@ vim.opt.backupdir   = Cache .. "/backup"
 -- status: grandparent/parent/file, then line/lines:col and percent
 vim.opt.statusline  = "%{expand('%:p:h:h:t')}/%{expand('%:p:h:t')}/%t" ..
                       " %m %r %=%l/%L:%c %p%%"
-vim.opt.laststatus  = 3              -- one status bar for all splits
+vim.opt.laststatus  = 2              -- each split: its own bar, its file
 vim.cmd [[autocmd BufReadPost * silent! normal! g`"]]
 vim.cmd [[syntax on]]
 vim.cmd [[colorscheme lunaperche]]
