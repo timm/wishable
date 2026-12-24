@@ -68,10 +68,10 @@ data; (4) a misread wish.
 | Ten skills (seai26f project) | remember, guess, certify, flow, blame, justify, choose, fix, spot, race | chapter exercises |
 | SHORT queries | reachable goals; key decisions; shadow set; monitors; hardening; distinct products; migration paths | ch 8 list; need a theory, not a table |
 | Abduction for business | solve T and A gives G for a different unknown: plan, root cause, cheapest way, conflicts, robust choice, positioning, what changed | ch 8 list |
-| EZQL | SELECT .. SORT BY distx .. FIRST k; SOME n OF (..); EXPLAIN a VERSUS b | one way to write the operators |
+| Q | SELECT .. SORT BY distx .. FIRST k; SOME n OF (..); EXPLAIN a VERSUS b | one way to write the operators |
 
-Not yet understood, so not required for the first build: the EZQL grammar; the
-20 business questions from the EZQL study; the definitions behind the 17
+Not yet understood, so not required for the first build: the Q grammar; the
+20 business questions from the Q study; the definitions behind the 17
 criteria; BEST per task in the 1996 paper. The pamphlet must work without them.
 Add each one only when it can be explained in a paragraph.
 

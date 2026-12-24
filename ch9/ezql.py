@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -B
-# ch9/ezql.py : EZQL, a small query language. No parser: each query is
+# ch9/ezql.py : Q, a small query language. No parser: each query is
 # one call to q(), and each clause is an optional argument. Fill in
 # the arguments and you have said the query.
 #   python3 ezql.py                 the screen: chapter 8's, plus one

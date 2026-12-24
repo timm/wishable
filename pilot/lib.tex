@@ -1,0 +1,370 @@
+% lib.tex : pilot of the new chapter 1, a harness around enuf.lib.
+% Build with `make pilot`. Commentary runs down the left of each page;
+% the code, with line numbers, runs down the right. A small red number
+% after a name is the line where that code is. Code, output and line
+% numbers come from pilot/gen.py into var/; never paste them here.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=.5in,bottom=.6in]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,
+  BoldFont=*-Bold, Scale=.85]
+\usepackage{amssymb,xcolor,fancyvrb,listings,tcolorbox,array,paracol,multicol}
+\usepackage{needspace}
+\tcbuselibrary{skins}
+\usepackage[hidelinks]{hyperref}
+\setlength\columnsep{2.2em}
+\setlength\parindent{0pt}
+\setlength\parskip{.45em}
+\columnratio{.47}                 % commentary : code
+
+% -- code ------------------------------------------------------------------
+\definecolor{kw}{HTML}{1F4E9C}
+\definecolor{cm}{HTML}{6A7A6A}
+\definecolor{st}{HTML}{9C3D1F}
+\definecolor{accent}{HTML}{B3261E}
+\definecolor{dim}{HTML}{8A8A8A}
+\definecolor{codebg}{HTML}{FFF3B8}
+\definecolor{srcbg}{HTML}{FAF8F2}        % listings: paper, a little warm
+\definecolor{outbg}{HTML}{E6EEF5}        % output: a cool shade
+\definecolor{outbar}{HTML}{4F81A8}
+\definecolor{badbg}{HTML}{F8E4E1}        % wrong output: a warm one
+\lstset{language=Python, basicstyle=\ttfamily\fontsize{7.3}{8.5}\selectfont,
+  keywordstyle=\color{kw}\bfseries, commentstyle=\color{cm},
+  stringstyle=\color{st}, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true, breaklines=true,
+  numbers=left, numbersep=6pt, xleftmargin=2.2em,
+  numberstyle=\sffamily\fontsize{5.5}{6}\selectfont\color{accent},
+  backgroundcolor=\color{srcbg}, aboveskip=2pt, belowskip=5pt}
+
+% -- pointers into the code (var/lib-lines.tex) ----------------------------
+\input{../var/lib-lines}
+\newcommand\lno[2][lib]{\ifcsname ln:#1:#2\endcsname
+  \csname ln:#1:#2\endcsname\else??\fi}
+\newcommand\lsup[1]{\textsuperscript{\sffamily\bfseries\color{accent}#1}}
+% \lp{mark}: just the pointer.  \at{name}: the name, then its pointer.
+\newcommand\lp[2][lib]{\lsup{\lno[#1]{#2}}}
+\newcommand\at[2][lib]{\cmd{\detokenize{#2}}\lp[#1]{#2}}
+
+% -- layout ----------------------------------------------------------------
+% headings keep company: a \lab needs 4 lines below it, a \sub 9,
+% else it starts the next page.
+\newcommand\lab[1]{\par\needspace{4\baselineskip}{\sffamily\scriptsize\color{accent}\MakeUppercase{#1}}}
+\newcommand\chap[3][]{\clearpage\phantomsection
+  {\sffamily\bfseries
+   {\fontsize{44}{44}\selectfont\color{accent}#2\hspace{.22em}}%
+   {\Huge #3\rule[-.3em]{0pt}{0pt}}\par}
+  \vspace{.1em}{\color{accent}\hrule height 1.2pt}\par
+  \if\relax\detokenize{#1}\relax\else
+    \vspace{.1em}{\Large\itshape\color{dim!60!black}``#1''}\par\fi
+  \medskip}
+\newcommand\cmd[1]{{\setlength\fboxsep{1.2pt}\colorbox{codebg}{%
+  \raisebox{0pt}[1.45ex][.4ex]{\texttt{#1}}}}}
+\newcommand\sub[1]{\par\needspace{9\baselineskip}\medskip{\sffamily\bfseries\large #1}\par}
+% output, shaded, with a bar down its left edge
+\newtcolorbox{shade}[1][outbg]{enhanced, colback=#1, colframe=#1,
+  boxrule=0pt, arc=1.5pt, left=7pt, right=4pt, top=1pt, bottom=1pt,
+  before skip=2pt, after skip=9pt,
+  borderline west={2.5pt}{0pt}{outbar}}
+\newcommand\out[2][outbg]{\begin{shade}[#1]%
+  \VerbatimInput[fontsize=\fontsize{7.3}{8.5}\selectfont]{../var/#2.out}%
+  \end{shade}}
+% \demo{x}: how to run test_x, where its code is, what it printed
+\newcommand\demo[1]{\par
+  \cmd{python3 -m enuf.lib -#1}\hfill
+  {\footnotesize code at \lp{test_#1}}\par\out{lib-test_#1}}
+% a dot list, tight, hung at the left edge
+\newenvironment{dotlist}{\begin{list}{\color{accent}\textbullet}{%
+  \setlength\leftmargin{1.1em}\setlength\labelsep{.45em}%
+  \setlength\topsep{1pt}\setlength\itemsep{2pt}\setlength\parsep{0pt}}}
+  {\end{list}}
+\newcommand\term[1]{\par\smallskip{\sffamily\bfseries #1.}\enspace}
+
+\begin{document}
+\chap[Read my data. Let me change the settings. Show me it was not luck.]%
+  {1}{lib: tricks under every learner}
+
+\begin{paracol}{2}
+% ---------------------------------------------------------- left: words --
+\raggedright
+\lab{what this is}\par
+\cmd{enuf} is a small Python package: six files, each a few dozen
+functions. This pamphlet is a harness around it. We do not teach all
+of it. We run it, show what it prints, name the ideas, and ask two
+questions. The rest you can teach yourself.
+
+\cmd{enuf/lib.py} is the first file. It knows nothing about tables
+or learners, and every later file imports it. Its code is on the
+right. A red number after a name, like \at{coerce}, is the line where
+that code is.
+
+\lab{from wish to algorithm}\par
+People ask for things in their own words. A data miner's first job
+is to restate the ask as something an algorithm can do. Here is that
+move, for this file. Every chapter has such a table.
+
+{\small
+\begin{tabular}{@{}>{\itshape\raggedright}p{.27\linewidth}
+                >{\raggedright}p{.44\linewidth}
+                >{\raggedright\arraybackslash}p{.21\linewidth}@{}}
+\upshape they say & you hear & code\\\hline
+\rule{0pt}{2.4ex}``Load my spread\-sheet.'' & Read text; infer each
+  cell's type; one row at a time. & \at{csv} \at{coerce}\\[2pt]
+``Is this one light, medium or heavy?'' & Binary search of a value
+  over sorted cuts. & \at{bisect}\\[2pt]
+``Did it work, or get lucky?'' & Shuffle; split; train on one part,
+  test on the other; repeat. & \at{shuffle} \at{xval}\\[2pt]
+``Does it work everywhere?'' & Run one function on every file, in
+  parallel; report percentiles. & \at{many}\\[2pt]
+``Let me tune it myself.'' & Settings are read from the help text,
+  then changed by flags. & \at{settings} \at{cli}
+\end{tabular}}
+
+A later example (chapter 3): \emph{``find an unusual car''} becomes
+\emph{``cluster the rows, then find a row far from the rest of its
+cluster''}. If you cannot write the middle column, no code will
+save you.
+
+\lab{install}\par
+\begin{Verbatim}[fontsize=\footnotesize]
+pip install enuf
+git clone --depth 1 https://github.com/timm/moot ~/gits/moot
+python3 -m enuf.lib -h     # what can I run?
+python3 -m enuf.lib -all   # run all of it
+\end{Verbatim}
+
+\newpage\sub{The demos, and what they print}
+Every file in \cmd{enuf} ends with its own demos: functions named
+\cmd{test\_x}. Each uses the code above it, prints a little, and
+\cmd{assert}s what must be true. Here is each one's output (shaded),
+and what it means.
+
+\demo{coerce}
+Five strings went in. Out came an int, a float, a bool and two
+strings. \cmd{" a "} lost its spaces. \cmd{"?"}, our mark for
+``unknown'', passed through untouched.
+
+\demo{csv}
+The first three rows of a file of 398 cars. Row one names the
+columns. In every later row, a cell that looks like a number is one:
+\cmd{8}, not \cmd{"8"}.
+
+\demo{shuffle}
+Top: the list we gave. Bottom: what we got back. Same items, new
+order, and the list we gave has not moved.
+
+\demo{bisect}
+Where would $x$ go in a sorted list that holds three 3s? For 3
+there are two honest answers: before them all (1) or after them all
+(4). For every other $x$ the two answers agree.
+
+\demo{xval}
+21 rows; the first four of ten splits. Lines come in pairs: one
+shuffle, used twice. The rows tested on one line are the rows
+trained on in the next, so each row is tested once per pair.
+
+\demo{settings}
+A help string with two lines like \cmd{-bins\ \ how many = 5}
+became an object with two fields. The \cmd{5} is a number, not
+text: \at{settings} calls \at{coerce}.
+
+% ---------------------------------------------------------- right: code --
+\switchcolumn
+\lab{enuf/lib.py}\par
+\lstinputlisting{../var/lib-src.py}
+{\footnotesize\itshape The file ends with its demos, the
+\cmd{test\_x} functions. They are not listed here: this page shows
+what each prints. Read them in your editor.}
+\end{paracol}
+
+% ============================================== glossary: one whole page --
+\clearpage
+\sub{Glossary}
+Ten terms, each under 150 words, in the order the code needs them.
+\begin{multicols}{2}\raggedright
+\term{Type coercion} A csv file holds only text. \at{coerce} tries
+\cmd{int}, then \cmd{float}, then the words True and False; if none
+fit, the cell stays a (stripped) string. So \cmd{"8"} becomes the
+number 8 and \cmd{"?"} stays \cmd{"?"}. This is type inference by
+trial. It has one rule a table's author must know: a column that
+should be a symbol must not look like a number.
+
+\term{EAFP vs LBYL} Two ways to guard a risky step. \emph{Look before
+you leap}: test first (``is this string all digits?''), then act.
+\emph{Easier to ask forgiveness than permission}: just act, and catch
+the error.
+\begin{Verbatim}[fontsize=\footnotesize]
+if s.lstrip("-").isdigit(): return int(s)   # LBYL
+try: return int(s)                          # EAFP
+except ValueError: pass
+\end{Verbatim}
+The LBYL line looks safe, but its test is a second, cruder copy of
+what \cmd{int} accepts: it turns away \cmd{" 7"} and \cmd{"+7"},
+which \cmd{int} would take, and lets in \cmd{"-{}-7"}, which then
+crashes. \cmd{coerce} is EAFP\lp{eafp}: the test and the act cannot
+disagree, since the act \emph{is} the test.
+
+\term{Generators; lazy evaluation} A function with
+\cmd{yield}\lp{yields} returns its results one at a time, on demand.
+Calling \at{csv} runs nothing: the file opens when someone asks for
+the first row. So a million-row file never sits in memory whole, and
+a caller who wants three rows pays for three. \at{xval} is a
+generator too.
+
+\term{Binary search} To find where $x$ belongs in a sorted list,
+look at the middle; throw away the half that cannot hold $x$;
+repeat\lp{pick}. A list of a million needs 20 looks. With repeated
+values there are two right answers: the \emph{leftmost} place $x$
+could go, or the \emph{rightmost}. \at{bisect} gives the first; pass
+\cmd{lt=}\at{le} for the second. (Python's own are
+\cmd{bisect\_left}, \cmd{bisect\_right}.)
+
+\term{Strategy pattern} \at{bisect} takes two functions as
+arguments: \cmd{key} (what to compare) and \cmd{lt} (how). The loop
+never changes; its behaviour does. Passing behaviour in as an
+argument is the strategy pattern; functions that take functions are
+\emph{higher-order}.
+
+\term{Cross-validation; seeds} A model tested on the rows it learned
+from looks better than it is. So: shuffle, split, train on one part,
+test on the other, swap. One split can be lucky, so repeat with
+fresh shuffles: \cmd{xval(rows, 5, 2)} gives $5\times2=10$
+train/test pairs. Each repeat sets \cmd{random.seed}\lp{seed}, so
+the ``random'' splits are the same tomorrow: results you can
+reproduce.
+
+\term{Embarrassingly parallel; percentiles} One job per file, no job
+needs another: so run eight at once. \at{many} does this with a pool
+of processes and \cmd{imap\_unordered}\lp{imap} (results arrive as
+they finish). It reports the 10th, 25th, 50th and 75th
+percentiles\lp{quartiles}, not a mean: over a hundred data sets a
+few huge results would drag a mean to somewhere no data set lives.
+
+\term{Help text as config} \at{settings} reads a file's help string
+and finds\lp{findall} each line that looks like
+\cmd{-key\ \ text = default}. Those become the settings. So the
+documentation cannot drift from the defaults: they are the same
+text. (The tool \cmd{docopt}, \url{http://docopt.org}, is this idea,
+grown up.) One place for each fact is called a \emph{single source of
+truth}. Six files each have a help string, so a setting could still
+be given two defaults. In enuf's source repo, \cmd{etc/ssot.awk}
+reads every help string and reports any setting whose defaults
+disagree.
+
+\term{Convention over configuration} Nothing registers a demo. Name
+a function \cmd{test\_x} and \at{cli} finds it: \cmd{-x} on the
+command line runs it, and its docstring\lp{doc} is its line in
+\cmd{-h}. You follow a naming rule; in return you write no menu, no
+table of commands, no parser.
+
+\term{Introspection} A running Python program can look at itself.
+\cmd{globals()} is the dict of everything a file defines. The last
+line of the file\lp{globals} hands that dict to \at{cli}, which
+keeps the entries whose names start with \cmd{test\_}\lp{egs}: that
+is the whole menu. \cmd{vars(the)} is
+the live dict of an object's fields, and \cmd{setattr}\lp{setattr}
+changes one by name (how \cmd{-seed 3} sets \cmd{the.seed}).
+\cmd{f.\_\_doc\_\_}\lp{doc} is a function's docstring, as data.
+\end{multicols}
+
+% ===================================== corner (left), questions (right) --
+\clearpage
+\columnratio{.5}
+\begin{paracol}{2}\raggedright
+\sub{Programmer's corner: Python esoterica}
+Important Python idioms, in the order they may stop you. The red
+numbers are lines of \cmd{lib.py}. Go and look at each one.
+
+\lab{dense one-liners}\par
+\begin{dotlist}
+\item \at{settings}: read it inside out. \verb|re.findall|\lp{findall}
+with two \verb|(groups)| returns (key, value) pairs. The
+\verb|{k: v for ...}| comprehension makes a dict. \verb|**| spreads
+that dict into keyword arguments. \verb|SimpleNamespace| then lets
+you write \verb|the.seed|, not \verb|the["seed"]|. The pattern:
+newline, two spaces, dash, a key, anything up to \verb|=|, then the
+value.
+
+\item \verb|lo, hi = (mid+1, hi) if ... else (lo, mid)|\lp{pick}: the
+\verb|if| picks a whole tuple; then it is unpacked.
+
+\end{dotlist}
+
+\lab{operators}\par
+\begin{dotlist}
+\item \verb|if line := line.strip():|\lp{walrus} the walrus assigns and
+tests in one step.
+
+\item \verb|sys.argv[1:] or ["-h"]|\lp{ordefault}: \verb|or| returns one
+of its operands, not True or False. An empty list is false, so this
+means ``the arguments, else the default''.
+
+\item \verb|type(v) is bool|\lp{isbool}, not \verb|isinstance(v, int)|: in
+Python, \verb|True| is an int.
+
+\item \verb|out += [] if x is None else [x]|\lp{none}: reads as
+\verb|out += (... if ... else ...)|.
+
+\item \verb|print(*xs, sep="")|\lp{star}: \verb|*| spreads a list into
+separate arguments.
+
+\item \verb|f"{name:9}"|\lp{pad}: pad to at least nine characters.
+\end{dotlist}
+
+\lab{behaviour that surprises}\par
+\begin{dotlist}
+\item \verb|xs[:]|\lp{copy} is a shallow copy; \at{shuffle} uses it so the
+caller's list is left alone.
+
+\item \verb|.lstrip("-")|\lp{lstrip} strips every leading dash, so
+\verb|-h| and \verb|--h| both work.
+
+\item \verb|get_context("fork")|\lp{fork}: child processes start as copies
+of the parent. Not on Windows. And the \verb|fn| given to \at{many}
+must be a named, top-level function: a \verb|lambda| cannot be sent
+to another process.
+
+\item \verb|#!/usr/bin/env -S python3 -B|\lp{shebang}: \verb|-S| lets the
+first line pass arguments; \verb|-B| stops Python writing
+\verb|.pyc| files.
+\end{dotlist}
+
+\lab{try it}\par
+Rewrite \at{settings} as a plain loop, about five lines. That one
+exercise covers regex groups, comprehensions and \verb|**|.
+
+\switchcolumn
+\sub{Two questions}
+The same two in every chapter.
+
+\lab{1. break it}\par
+Change one line of \cmd{lib.py} so that a demo prints something
+wrong. Show the wrong output. Then say which part of the code is at
+fault, and why that part matters. Swap with a classmate: can they
+find your bug from the output alone?
+
+\lab{2. extend it}\par
+Write a new \cmd{test\_x} that shows a business user something they
+might care about, using only \cmd{enuf.lib}. Its docstring states
+the ask in their words. Two seeds, from \cmd{pilot/mylib.py}:
+
+{\lstset{numbers=none, xleftmargin=0pt}
+\lstinputlisting{../var/lib-test_weightBands.py}
+\out{lib-test_weightBands}
+The ask was ``light, medium, heavy''. The algorithm was a binary
+search of each car's weight over two cuts.
+
+\lstinputlisting{../var/lib-test_halfLot.py}
+\out{lib-test_halfLot}}
+The ask was ``how far off?''. The algorithm was repeated random
+halves: the spread of their answers is how much a sample can
+mislead.
+
+\emph{Ideas for yours.} Which columns of a csv are numbers, and
+which are symbols? How many cells are unknown? What is the median
+car, by weight? Do two halves of the lot have the same bands?
+\end{paracol}
+\end{document}

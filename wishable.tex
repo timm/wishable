@@ -118,7 +118,7 @@
 \begin{document}
 
 % ==========================================================================
-\vspace*{1.5em}
+\vspace*{-1em}
 {\tallpar                       % a tall line: give it its own room
 \noindent\begin{minipage}[c]{.275\linewidth}\raggedright
   {\sffamily\bfseries\fontsize{40}{46}\selectfont Wishes\\That Work\par}
@@ -128,11 +128,10 @@
   {\small draft, \today. Method and repo: \cmd{wishable}.}
 \end{minipage}\hfill
 \begin{minipage}[c]{.715\linewidth}\centering
-  \makebox[\linewidth][l]{%            % .3in into the right margin
-    \includegraphics[width=\dimexpr\linewidth+.3in]{docs/genie.png}}\par
+  \includegraphics[height=4.2in]{docs/cycle.png}\par
   {\small\itshape The genie proposes. The engineer tests.}
 \end{minipage}\par}
-\vspace{4.5em}
+\vspace{1em}
 \begin{multicols}{2}
 \lab{how to read this}\par
 Each chapter is one 45 minute class. It grants one or more
@@ -187,7 +186,7 @@ Each question names a part of this pamphlet:
 \makebox[11em][l]{\emph{why won't it?}}``can't'', with a reason\\
 \makebox[11em][l]{\emph{what would we wager?}}trust (chapter 5)\\
 \makebox[11em][l]{\emph{what went wrong?}}diagnosis (chapters 6, 10)\\
-\makebox[11em][l]{\emph{win it back?}}repair (chapter 10)\\
+\makebox[11em][l]{\emph{win it back?}}repair (chapter 9)\\
 \makebox[11em][l]{\emph{rework the wand}}refactor for reuse (every chapter)\par}
 
 \columnbreak
@@ -435,7 +434,7 @@ either test says so: Cliff's delta (how often one list beats the other)
 is at most 0.195 \cite{cliff93}, or the Kolmogorov-Smirnov statistic
 says the two spreads could be one. Report a difference only when
 \emph{same} says there is one. (Building \cmd{same} is this chapter's
-second exercise. Chapter 9 has one answer; try before you look.)
+second exercise. Appendix A has one answer; try before you look.)
 
 \lab{a bigger run}\par
 One data set proves little. We ran seven learners on 137 data sets
@@ -685,173 +684,7 @@ few); \vb{sort} (by distance)}
 near.py}{ch8-kinds}{\vb{group} (kinds: found, not given)}
 
 % ==========================================================================
-\chap[Can I just ask?]{9}{Seven verbs}
-\begin{multicols}{2}
-\lab{the verbs were a language}\par
-Look back at the line marked \emph{verbs} on each spread. Eight
-chapters, eleven spreads, seven verbs. Five of them are older than
-machine learning: \vb{select}, \vb{project}, \vb{sort},
-\vb{group} and \vb{diff} are how databases have asked questions of
-tables since 1970 \cite{codd70}. And \vb{fold} is their ``aggregate''.
-Only \vb{label} is new, and it is the only one that costs: it asks a
-person.
-
-\lab{the verbs, and their kinds}\par
-\begin{Verbatim}[fontsize=\scriptsize]
-select (rows)
-├─ hard      WHERE range
-├─ soft      NEAR row FIRST k
-├─ random    SOME n
-└─ arriving  ON ARRIVAL
-project (columns)
-├─ named     SELECT cols
-├─ learned   USING TOP k        (by power)
-└─ role      inputs v class
-sort
-├─ by distance   NEAR
-└─ by score      SORT BY goal, doubt, power
-fold
-├─ count, mode   (symbols)
-├─ mean, sd      (numbers)
-└─ bins          (numbers to ranges)
-group
-├─ given     by class
-├─ found     GROUP INTO k       (kinds)
-└─ nested    a tree: group, then group again
-diff
-├─ of ranges   VERSUS           (ranked)
-└─ of spreads  SAME             (Cliff's delta, KS)
-label
-└─ ask someone                  (the only one that costs)
-\end{Verbatim}
-Seven verbs, about twenty kinds. Two kinds have no chapter yet:
-\emph{arriving} (rows that come one at a time) and \emph{nested} (trees).
-
-\lab{idioms}\par
-Verbs combine into short pipelines. We have built seven:
-
-\begin{center}\small\tallpar
-\begin{tabular}[b]{@{}lll@{}}
-idiom & pipeline & ch\\\hline
-predict & select, project the class, fold by mode & 1, 3, 8\\
-describe & group, then fold each group & 2, 8\\
-check & diff of spreads, on two lists of scores & 4\\
-odd & sort by fit; is this row near the bottom? & 5\\
-explain & group by class, then diff of ranges & 6\\
-ask & sort by doubt, select the top, label & 6\\
-change & select the class wanted, diff against this row & 7
-\end{tabular}\end{center}
-
-\columnbreak
-\lab{a language}\par
-Write each verb as a keyword, and an idiom is one line. We call the
-result EZQL:
-\begin{Verbatim}[fontsize=\scriptsize]
-describe  GROUP train INTO 4
-predict   SELECT class FROM train NEAR row FIRST 5
-explain   (train WHERE class = a) VERSUS (train WHERE class = b)
-change    row VERSUS (train NEAR row WHERE class = want FIRST 1)
-check     SAME (scores of a) (scores of b)
-odd       SELECT fit FROM train SORT BY fit
-ask       LABEL SOME 1 OF (cells SORT BY doubt)
-\end{Verbatim}
-\emph{Change} is \emph{explain}, pointed at where you want to be. That
-is the kind of saving a language should give.
-
-\lab{five asks from a car yard}\par
-A test from outside this pamphlet. A course project (\cmd{txt/seai26f})
-lists ten things a car yard might ask of 398 cars
-(\cmd{auto93.csv}, in \cmd{moot}), each tagged with a skill. Those
-cars have no class: they have \emph{goals} (light, quick, economical).
-Here are five of the asks, in EZQL:
-\begin{Verbatim}[fontsize=\scriptsize]
--- guess:  "guess the fuel use before we see the sticker"
-SELECT MEAN(mpg) FROM cars NEAR car FIRST 5
-
--- blame:  "say why the bad cars are slow, or thirsty"
-(cars SORT BY goal LAST 40) VERSUS (cars SORT BY goal FIRST 40)
-
--- fix:    "find the cheapest change that fixes this car"
-car VERSUS ((cars SORT BY goal FIRST 40) NEAR car FIRST 1)
-
--- spot:   "spot a strange car: a typo, or a scam"
-SELECT dist FROM cars NEAR car FIRST 1
-
--- choose: "find the best car, test-driving very few"
-LABEL FIRST 1 OF (cars SORT BY guessed goal)      -- and repeat
-\end{Verbatim}
-The count: five asks, five idioms we already had (predict, explain,
-change, odd, ask), no new verb. What changed was arguments: a
-\emph{goal} to sort by in place of a class, a mean in place of a mode,
-and \cmd{LAST} beside \cmd{FIRST}. Two cautions. We picked the five, so
-this is an illustration, not a test. And none of it runs here yet: this
-pamphlet's code reads goal columns but never scores them.
-
-\lab{57 queries, six families}\par
-People have listed the questions asked of data many times: the eleven
-tasks of abduction \cite{menzies96}, the three rungs of Pearl's ladder
-\cite{pearl18}, the nine analytics of Buse and Zimmermann
-\cite{buse12}, and four more lists in this repo's recipe. Together: 57
-queries. Sorted by what each one leaves unknown, they fall into six
-families.
-
-{\small\raggedright
-\textbf{describe} (what is in here?): summarization, modeling,
-remember, how does it work, see, qualitative reasoning, distinct
-products, overlays, positioning.\par
-\textbf{predict} (what is this; what next?): prediction,
-classification, guess, forecasting, trends, simulation, what will it do
-next, what did it just do, what does it achieve, reachable goals.\par
-\textbf{explain} (why this, not that?): explanation, two kinds of
-diagnosis, root cause, blame, justify, why not z, what changed, key
-decisions.\par
-\textbf{change} (what should I do?): planning, plan, fix, do, imagine,
-what if x were different, cheapest way, migration paths, goals, robust
-choice, hardening, avoid failure modes.\par
-\textbf{check} (is it right, the same, odd?): validation, verification,
-certify, race, benchmarking, conflicts, monitoring, monitors, alerts,
-spot, flow, what if it gets it wrong, shadow set.\par
-\textbf{ask} (what is worth its cost?): choose, how much effort, how do
-I use it, tutoring.\par}
-
-\par\vskip 0pt plus 5\baselineskip\penalty-200
-\vskip 0pt plus -5\baselineskip        % keep this label with its text
-\lab{the claim, and what is not done}\par\nopagebreak
-The claim: a new query needs new \emph{arguments}, seldom a new idiom,
-and almost never a new verb. That is a conjecture.
-
-\lab{it runs}\par
-EZQL has no parser. In \cmd{ch9/ezql.py} a query is one call to one
-function, \cmd{q}, and each clause is an optional argument:
-\begin{Verbatim}[fontsize=\scriptsize]
-SELECT class FROM train NEAR row FIRST 5
-q(m, select=klass(m), near_=row, first=5, fold=mode)
-\end{Verbatim}
-Leave a clause out and it does nothing. \cmd{versus}, \cmd{same},
-\cmd{group} and \cmd{label} are four more short functions, and each
-idiom is a line or two that calls them. The next two spreads show all
-of it. What does not run yet: goals (so the car yard's
-\cmd{SORT BY goal} has nothing behind it), and rows that arrive one at
-a time.
-
-\exercise{Test the claim. Take ten of the 57 queries that no chapter
-grants (``root cause'', ``cheapest way'', ``what changed''). Write each
-as an idiom with arguments. How many needed a new idiom? A new verb?}
-\readnext{\cite{codd70}: the paper that gave tables their verbs.}
-\end{multicols}
-
-\spread{ch9}{Can I just ask?}{a query language (EZQL): five
-functions}{write \cmd{LAST 40} of train, sorted by fit, as a call to
-\cmd{q}}{ch9; python3 ezql.py}{ch9-q}{all seven, as functions with
-optional arguments}
-
-\spread{ch9b}{Which question is which query?}{idioms: seven short
-pipelines of verbs}{add an eighth idiom; did it need a new
-verb?}{ch9; python3 ezql.py}{ch9-predict}{no new verb: every idiom is
-built from the five functions}
-
-% ==========================================================================
-\chap{10}{New wishes}
+\chap{9}{New wishes}
 \begin{multicols}{2}
 \lab{want versus can}\par
 Abduction says what a right answer \emph{is}: assumptions $A$ that,
@@ -921,7 +754,7 @@ monitoring.
 \end{multicols}
 
 % ==========================================================================
-\chap{11}{Beyond tables}
+\chap{10}{Beyond tables}
 \begin{multicols}{2}
 Text, images and series are not tables, but we can make them tables.
 One adapter, three hooks: \emph{mutate}(x) changes an input,
@@ -978,7 +811,7 @@ ch & wish & model & panel\\\hline
 7 & what should the group do? & \fact{ch7b-model} & \fact{ch7b-view}\\
 8 & which rows are like this? & \fact{ch8-model} & \fact{ch8-view}\\
 8 & what kinds of rows? & \fact{ch8b-model} & \fact{ch8b-view}\\
-9 & can I just ask? & \fact{ch9-model} & \fact{ch9-view}\\
+A & can I just ask? & \fact{ch9-model} & \fact{ch9-view}\\
 9 & which question, which query? & \fact{ch9b-model} & \fact{ch9b-view}
 \end{tabular}\end{center}
 
@@ -994,6 +827,172 @@ memory of earlier ones, by people and by LLMs, with and without this
 library, counting new lines and errors. Falling bars support the claim;
 flat bars refute it. That experiment is not yet run.
 \end{multicols}
+
+% ==========================================================================
+\chap[Can I just ask?]{A}{Appendix: seven verbs (Q)}
+\begin{multicols}{2}
+\lab{the verbs were a language}\par
+Look back at the line marked \emph{verbs} on each spread. Eight
+chapters, eleven spreads, seven verbs. Five of them are older than
+machine learning: \vb{select}, \vb{project}, \vb{sort},
+\vb{group} and \vb{diff} are how databases have asked questions of
+tables since 1970 \cite{codd70}. And \vb{fold} is their ``aggregate''.
+Only \vb{label} is new, and it is the only one that costs: it asks a
+person.
+
+\lab{the verbs, and their kinds}\par
+\begin{Verbatim}[fontsize=\scriptsize]
+select (rows)
+├─ hard      WHERE range
+├─ soft      NEAR row FIRST k
+├─ random    SOME n
+└─ arriving  ON ARRIVAL
+project (columns)
+├─ named     SELECT cols
+├─ learned   USING TOP k        (by power)
+└─ role      inputs v class
+sort
+├─ by distance   NEAR
+└─ by score      SORT BY goal, doubt, power
+fold
+├─ count, mode   (symbols)
+├─ mean, sd      (numbers)
+└─ bins          (numbers to ranges)
+group
+├─ given     by class
+├─ found     GROUP INTO k       (kinds)
+└─ nested    a tree: group, then group again
+diff
+├─ of ranges   VERSUS           (ranked)
+└─ of spreads  SAME             (Cliff's delta, KS)
+label
+└─ ask someone                  (the only one that costs)
+\end{Verbatim}
+Seven verbs, about twenty kinds. Two kinds have no chapter yet:
+\emph{arriving} (rows that come one at a time) and \emph{nested} (trees).
+
+\lab{idioms}\par
+Verbs combine into short pipelines. We have built seven:
+
+\begin{center}\small\tallpar
+\begin{tabular}[b]{@{}lll@{}}
+idiom & pipeline & ch\\\hline
+predict & select, project the class, fold by mode & 1, 3, 8\\
+describe & group, then fold each group & 2, 8\\
+check & diff of spreads, on two lists of scores & 4\\
+odd & sort by fit; is this row near the bottom? & 5\\
+explain & group by class, then diff of ranges & 6\\
+ask & sort by doubt, select the top, label & 6\\
+change & select the class wanted, diff against this row & 7
+\end{tabular}\end{center}
+
+\columnbreak
+\lab{a language}\par
+Write each verb as a keyword, and an idiom is one line. We call the
+result Q:
+\begin{Verbatim}[fontsize=\scriptsize]
+describe  GROUP train INTO 4
+predict   SELECT class FROM train NEAR row FIRST 5
+explain   (train WHERE class = a) VERSUS (train WHERE class = b)
+change    row VERSUS (train NEAR row WHERE class = want FIRST 1)
+check     SAME (scores of a) (scores of b)
+odd       SELECT fit FROM train SORT BY fit
+ask       LABEL SOME 1 OF (cells SORT BY doubt)
+\end{Verbatim}
+\emph{Change} is \emph{explain}, pointed at where you want to be. That
+is the kind of saving a language should give.
+
+\lab{five asks from a car yard}\par
+A test from outside this pamphlet. A course project (\cmd{txt/seai26f})
+lists ten things a car yard might ask of 398 cars
+(\cmd{auto93.csv}, in \cmd{moot}), each tagged with a skill. Those
+cars have no class: they have \emph{goals} (light, quick, economical).
+Here are five of the asks, in Q:
+\begin{Verbatim}[fontsize=\scriptsize]
+-- guess:  "guess the fuel use before we see the sticker"
+SELECT MEAN(mpg) FROM cars NEAR car FIRST 5
+
+-- blame:  "say why the bad cars are slow, or thirsty"
+(cars SORT BY goal LAST 40) VERSUS (cars SORT BY goal FIRST 40)
+
+-- fix:    "find the cheapest change that fixes this car"
+car VERSUS ((cars SORT BY goal FIRST 40) NEAR car FIRST 1)
+
+-- spot:   "spot a strange car: a typo, or a scam"
+SELECT dist FROM cars NEAR car FIRST 1
+
+-- choose: "find the best car, test-driving very few"
+LABEL FIRST 1 OF (cars SORT BY guessed goal)      -- and repeat
+\end{Verbatim}
+The count: five asks, five idioms we already had (predict, explain,
+change, odd, ask), no new verb. What changed was arguments: a
+\emph{goal} to sort by in place of a class, a mean in place of a mode,
+and \cmd{LAST} beside \cmd{FIRST}. Two cautions. We picked the five, so
+this is an illustration, not a test. And none of it runs here yet: this
+pamphlet's code reads goal columns but never scores them.
+
+\lab{57 queries, six families}\par
+People have listed the questions asked of data many times: the eleven
+tasks of abduction \cite{menzies96}, the three rungs of Pearl's ladder
+\cite{pearl18}, the nine analytics of Buse and Zimmermann
+\cite{buse12}, and four more lists in this repo's recipe. Together: 57
+queries. Sorted by what each one leaves unknown, they fall into six
+families.
+
+{\small\raggedright
+\textbf{describe} (what is in here?): summarization, modeling,
+remember, how does it work, see, qualitative reasoning, distinct
+products, overlays, positioning.\par
+\textbf{predict} (what is this; what next?): prediction,
+classification, guess, forecasting, trends, simulation, what will it do
+next, what did it just do, what does it achieve, reachable goals.\par
+\textbf{explain} (why this, not that?): explanation, two kinds of
+diagnosis, root cause, blame, justify, why not z, what changed, key
+decisions.\par
+\textbf{change} (what should I do?): planning, plan, fix, do, imagine,
+what if x were different, cheapest way, migration paths, goals, robust
+choice, hardening, avoid failure modes.\par
+\textbf{check} (is it right, the same, odd?): validation, verification,
+certify, race, benchmarking, conflicts, monitoring, monitors, alerts,
+spot, flow, what if it gets it wrong, shadow set.\par
+\textbf{ask} (what is worth its cost?): choose, how much effort, how do
+I use it, tutoring.\par}
+
+\par\vskip 0pt plus 5\baselineskip\penalty-200
+\vskip 0pt plus -5\baselineskip        % keep this label with its text
+\lab{the claim, and what is not done}\par\nopagebreak
+The claim: a new query needs new \emph{arguments}, seldom a new idiom,
+and almost never a new verb. That is a conjecture.
+
+\lab{it runs}\par
+Q has no parser. In \cmd{ch9/ezql.py} a query is one call to one
+function, \cmd{q}, and each clause is an optional argument:
+\begin{Verbatim}[fontsize=\scriptsize]
+SELECT class FROM train NEAR row FIRST 5
+q(m, select=klass(m), near_=row, first=5, fold=mode)
+\end{Verbatim}
+Leave a clause out and it does nothing. \cmd{versus}, \cmd{same},
+\cmd{group} and \cmd{label} are four more short functions, and each
+idiom is a line or two that calls them. The next two spreads show all
+of it. What does not run yet: goals (so the car yard's
+\cmd{SORT BY goal} has nothing behind it), and rows that arrive one at
+a time.
+
+\exercise{Test the claim. Take ten of the 57 queries that no chapter
+grants (``root cause'', ``cheapest way'', ``what changed''). Write each
+as an idiom with arguments. How many needed a new idiom? A new verb?}
+\readnext{\cite{codd70}: the paper that gave tables their verbs.}
+\end{multicols}
+
+\spread{ch9}{Can I just ask?}{a query language (Q): five
+functions}{write \cmd{LAST 40} of train, sorted by fit, as a call to
+\cmd{q}}{ch9; python3 ezql.py}{ch9-q}{all seven, as functions with
+optional arguments}
+
+\spread{ch9b}{Which question is which query?}{idioms: seven short
+pipelines of verbs}{add an eighth idiom; did it need a new
+verb?}{ch9; python3 ezql.py}{ch9-predict}{no new verb: every idiom is
+built from the five functions}
 
 % ==========================================================================
 \clearpage

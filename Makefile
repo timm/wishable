@@ -81,13 +81,31 @@ pdf: $(Pdf) ## pamphlet ## build docs/wishable.pdf (needs tectonic)
 view: $(Pdf) ## pamphlet ## build it, then open it
 	$(View) $(Pdf); $(Fresh)
 
+.PHONY: pilot book
+book: pilot $(Pdf) ## pamphlet ## the book so far: opening, new chapter 1, appendix
+	cd $(Here)/var && rm -f bk-*.pdf && \
+	  pdfseparate -f 1 -l 2 $(Pdf) bk-a%02d.pdf && \
+	  n=$$(pdfinfo $(Pdf) | awk '/Pages/ {print $$2}') && \
+	  a=$$(for i in $$(seq 1 $$n); do pdftotext -f $$i -l $$i $(Pdf) - | \
+	       grep -q "^A Appendix" && echo $$i; done | tail -1) && \
+	  pdfseparate -f $$a -l $$n $(Pdf) bk-c%02d.pdf && \
+	  pdfunite bk-a*.pdf lib.pdf bk-c*.pdf $(Here)/docs/book.pdf
+	echo "made $(Here)/docs/book.pdf"; $(View) $(Here)/docs/book.pdf; $(Fresh)
+
+pilot: ## pamphlet ## new-style chapter 1 (enuf.lib) to docs/pilot-lib.pdf
+	cd $(Here) && $(PY) pilot/gen.py lib && \
+	  tectonic --outdir var pilot/lib.tex 2>&1 | \
+	  grep -v "^note: \|Underfull\|Overfull" ; \
+	cp $(Here)/var/lib.pdf $(Here)/docs/pilot-lib.pdf; \
+	echo "made $(Here)/docs/pilot-lib.pdf"
+
 clean: ## pamphlet ## empty var/ (all of it is made by make)
 	rm -f $(Here)/var/*
 
 $(Here)/var/facts.tex: $(Code) $(Here)/data/diabetes.csv
 	cd $(Here) && $(PY) tools/gen.py
 
-$(Pdf): $(Here)/wishable.tex $(Here)/var/facts.tex $(Here)/docs/genie.png
+$(Pdf): $(Here)/wishable.tex $(Here)/var/facts.tex $(Here)/docs/cycle.png
 	cd $(Here) && tectonic --outdir var wishable.tex 2>&1 | \
 	  grep -v "^note: \|Underfull\|Overfull" ; \
 	cp $(Here)/var/wishable.pdf $(Pdf); echo "made $(Pdf)"
@@ -124,13 +142,24 @@ loc: ## code ## lines per file, smallest first
 watch: ## code ## rerun "make check" each time a .py is saved (needs entr)
 	cd $(Here) && ls lib/*.py ch*/*.py tools/*.py | entr -c $(MAKE) -s check
 
+# claude is not always on make's PATH, and lives in different places on
+# different machines: take the first of these that can run. Or set
+# CLAUDE=/path/to/claude.
+Claude = for c in "$$CLAUDE" claude $$HOME/.local/bin/claude \
+	   $$HOME/.claude/local/claude /opt/homebrew/bin/claude \
+	   /usr/local/bin/claude $$HOME/.npm-global/bin/claude \
+	   $$HOME/bin/claude; do \
+	   [ -n "$$c" ] && command -v "$$c" 2> /dev/null && break; done
+
 diff: ## git ## stage every change; claude writes a one-line summary of it
 	cd $(Here) && git add -A
 	cd $(Here); if git diff --cached --quiet; \
 	then echo "nothing to commit"; \
 	else { git diff --cached --stat; git diff --cached | head -400; } | \
-	  claude -p --tools "" -- \
-	  'one-line commit message, imperative, under 60 chars, no quotes'; fi
+	  { c=$$($(Claude)); [ -n "$$c" ] || \
+	      { echo "no claude found; give msg=\"...\"" >&2; exit 0; }; \
+	    "$$c" -p --tools "" -- \
+	    'one-line commit message, imperative, under 60 chars, no quotes'; }; fi
 
 push: ## git ## commit every change (msg="..." or diff's summary), push
 	cd $(Here) && git add -A
